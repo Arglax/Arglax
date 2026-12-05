@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 260" width="100%" role="img" aria-label="Arglax Ecosystem Stats and Live Telemetry">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050608"/>
+      <stop offset="55%" stop-color="#0a0f18"/>
+      <stop offset="100%" stop-color="#0d1522"/>
+    </linearGradient>
+    <linearGradient id="laserGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#00e5ff" stop-opacity="1"/>
+      <stop offset="80%" stop-color="#a8ff1e" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#a8ff1e" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111a29"/>
+      <stop offset="100%" stop-color="#090d15"/>
+    </linearGradient>
+    <clipPath id="outerClip">
+      <polygon points="18,0 920,0 920,242 902,260 0,260 0,18"/>
+    </clipPath>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 22px; fill: #f3f7fc; letter-spacing: 5px; }
+      .sub { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; fill: #00e5ff; letter-spacing: 2.2px; }
+      .val { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 24px; fill: #ffffff; }
+      .lbl { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 9.5px; fill: #98aac2; letter-spacing: 1.2px; }
+      .foot { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; fill: #6b7f99; letter-spacing: 1.1px; }
+      .sweep { animation: sweep 4.5s ease-in-out infinite; }
+      @keyframes sweep {
+        0% { transform: translateX(-280px); opacity: 0.25; }
+        50% { opacity: 1; }
+        100% { transform: translateX(920px); opacity: 0.25; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sweep { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#outerClip)">
+    <rect width="920" height="260" fill="url(#bgGrad)"/>
+
+    <!-- Subtle cyber grid -->
+    <g stroke="#18263a" stroke-width="0.7" opacity="0.55">
+      <line x1="0" y1="74" x2="920" y2="74"/>
+      <line x1="0" y1="224" x2="920" y2="224"/>
+      <line x1="184" y1="74" x2="184" y2="224"/>
+      <line x1="368" y1="74" x2="368" y2="224"/>
+      <line x1="552" y1="74" x2="552" y2="224"/>
+      <line x1="736" y1="74" x2="736" y2="224"/>
+    </g>
+
+    <!-- Animated top laser sweep -->
+    <rect class="sweep" x="0" y="0" width="260" height="2.5" fill="url(#laserGrad)"/>
+
+    <!-- Outer chamfered border -->
+    <polygon points="18,1 919,1 919,242 902,259 1,259 1,18" fill="none" stroke="#1f3550" stroke-width="1.5"/>
+
+    <!-- Centered Arglax A-Crest & Header -->
+    <g transform="translate(362, 18)">
+      <polygon points="14,0 26,24 20.5,24 14,11 7.5,24 2,24" fill="#00e5ff"/>
+      <polygon points="14,14.5 17.5,22 10.5,22" fill="#a8ff1e"/>
+      <text x="38" y="19" class="title">ARGLAX</text>
+    </g>
+    <text x="460" y="59" text-anchor="middle" class="sub">BUILT FOR REAL-WORLD SCALE · GITHUB &amp; ARGSENSE TELEMETRY</text>
+
+    <!-- 5 Chamfered KPI Tiles -->
+    <!-- Tile 1 -->
+    <g transform="translate(24, 90)">
+      <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#1b324a" stroke-width="1.2"/>
+      <rect x="10" y="0" width="46" height="2" fill="#00e5ff"/>
+      <text x="82" y="52" text-anchor="middle" class="val">36,816</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">RELEASE DOWNLOADS</text>
+    </g>
+
+    <!-- Tile 2 -->
+    <g transform="translate(201, 90)">
+      <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#1b324a" stroke-width="1.2"/>
+      <rect x="10" y="0" width="46" height="2" fill="#00e5ff"/>
+      <text x="82" y="52" text-anchor="middle" class="val">76,513</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">ORGANIC VIEWS</text>
+    </g>
+
+    <!-- Tile 3 -->
+    <g transform="translate(378, 90)">
+      <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#3d1c2b" stroke-width="1.2"/>
+      <rect x="10" y="0" width="46" height="2" fill="#ff2a5f"/>
+      <text x="82" y="52" text-anchor="middle" class="val">14,744 hrs</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">ENGINE RUNTIME</text>
+    </g>
+
+    <!-- Tile 4 -->
+    <g transform="translate(555, 90)">
+      <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#243a1d" stroke-width="1.2"/>
+      <rect x="10" y="0" width="46" height="2" fill="#a8ff1e"/>
+      <text x="82" y="52" text-anchor="middle" class="val">79</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">COUNTRIES</text>
+    </g>
+
+    <!-- Tile 5 -->
+    <g transform="translate(732, 90)">
+      <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#243a1d" stroke-width="1.2"/>
+      <rect x="10" y="0" width="46" height="2" fill="#a8ff1e"/>
+      <text x="82" y="52" text-anchor="middle" class="val">99.85%</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">CRASH-FREE</text>
+    </g>
+
+    <!-- Bottom Footer -->
+    <text x="460" y="245" text-anchor="middle" class="foot">639+ ANDROID MODELS · 664K+ SIGNALS · 100% ORGANIC · CLICK TO OPEN INTERACTIVE SHOWCASE</text>
+  </g>
+</svg>
