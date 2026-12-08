@@ -12,7 +12,6 @@
 </head>
 <body data-mode="engineer">
   <canvas id="bg-mesh" aria-hidden="true"></canvas>
-
   <div class="page-shell">
     <header class="hud-nav">
       <div class="container hud-nav-inner">
@@ -29,22 +28,39 @@
           </span>
         </a>
 
-        <ul class="nav-links">
-          <li><a href="#overview">Overview</a></li>
-          <li><a href="#hours">Runtime</a></li>
-          <li><a href="#growth">Growth</a></li>
-          <li><a href="#arsenal">Arsenal</a></li>
-          <li><a href="#telemetry">Reliability</a></li>
-          <li><a href="#footprint">Global</a></li>
-        </ul>
-
         <div class="hud-controls">
           <span class="live-pill">Updated Dec 5, 2026</span>
-          <nav class="mode-switch" aria-label="View edition">
+          <nav class="mode-switch desktop-mode" aria-label="View edition">
             <a href="impact.html" class="mode-btn">IMPACT</a>
             <a href="engineer.html" class="mode-btn active">ENGINEER</a>
           </nav>
+          <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-drawer" aria-label="Toggle section menu">
+            <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="menu-toggle-text">Menu</span>
+          </button>
         </div>
+
+        <nav class="nav-drawer" id="nav-drawer" aria-label="Page sections">
+          <div class="nav-drawer-label">Jump to section</div>
+          <ul class="nav-drawer-list">
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#hours">Runtime</a></li>
+            <li><a href="#growth">Growth</a></li>
+            <li><a href="#timeline">Timeline</a></li>
+            <li><a href="#arsenal">Arsenal</a></li>
+            <li><a href="#telemetry">Reliability</a></li>
+            <li><a href="#footprint">Global</a></li>
+            <li><a href="#hardware">Hardware</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+          <div class="nav-drawer-footer">
+            <span class="kpi-sub" style="margin:0">Updated Dec 5, 2026</span>
+            <div class="mode-switch">
+              <a href="impact.html" class="mode-btn">IMPACT</a>
+              <a href="engineer.html" class="mode-btn active">ENGINEER</a>
+            </div>
+          </div>
+        </nav>
       </div>
     </header>
 
@@ -230,11 +246,77 @@
         </div>
       </section>
 
+      <section class="section" id="timeline">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">02 · VERIFIED 18-MONTH TIMELINE</div>
+              <h2 class="section-title">Auditable Release &amp; Star History (Jun 2025 – Dec 2026)</h2>
+            </div>
+            <p class="section-note">Reconstructed directly from permanent GitHub API timestamps (<code style="font-family:var(--font-mono);color:var(--volt-bright)">starred_at</code> &amp; release asset logs), Wayback snapshots, and ArgSense telemetry.</p>
+          </div>
+
+          <div class="timeline-shell">
+            <div class="blade-panel tl-chart-card reveal">
+              <div class="tl-toolbar">
+                <div>
+                  <h3 class="chart-title" id="tl-chart-title">Cumulative GitHub Stars (19 Consecutive Months)</h3>
+                  <p class="chart-subtitle" id="tl-chart-sub">Exact stargazer timestamps across all public repositories · Jun 2025 – Dec 2026</p>
+                </div>
+                <div class="tl-tabs" role="tablist" aria-label="Timeline metric view">
+                  <button type="button" class="tl-tab active" data-tl-metric="stars" role="tab" aria-selected="true">Stars (187)</button>
+                  <button type="button" class="tl-tab" data-tl-metric="downloads" role="tab" aria-selected="false">Release DLs (37.5K)</button>
+                  <button type="button" class="tl-tab" data-tl-metric="releases" role="tab" aria-selected="false">Builds / Mo (57)</button>
+                </div>
+              </div>
+
+              <div class="tl-chart-wrap" id="tl-chart-wrap">
+                <svg class="svg-chart" id="tl-chart" viewBox="0 0 760 250" preserveAspectRatio="none" aria-label="Verified 18-month GitHub growth timeline chart"></svg>
+                <div class="chart-tooltip" id="tl-tooltip"></div>
+              </div>
+
+              <div class="tl-legend">
+                <div class="tl-legend-items">
+                  <span class="tl-legend-item"><span class="tl-dot cyan"></span>GitHub API (Stars &amp; Releases)</span>
+                  <span class="tl-legend-item"><span class="tl-dot volt"></span>Wayback &amp; 66-Day Traffic Archive</span>
+                  <span class="tl-legend-item"><span class="tl-dot crimson"></span>ArgSense Live Telemetry</span>
+                </div>
+                <span>GitHub API snapshot · Dec 8, 2026</span>
+              </div>
+            </div>
+
+            <div class="tl-filter-bar reveal">
+              <div class="tl-filters" role="group" aria-label="Filter timeline milestones">
+                <button type="button" class="tl-filter-btn active" data-tl-filter="all">All Milestones (7)</button>
+                <button type="button" class="tl-filter-btn" data-tl-filter="wuwa">WuWa Suite</button>
+                <button type="button" class="tl-filter-btn" data-tl-filter="engines">MVS &amp; DreamQuest</button>
+                <button type="button" class="tl-filter-btn" data-tl-filter="infra">Archive &amp; Telemetry</button>
+              </div>
+              <span class="tl-count" id="tl-count">Showing 7 verified milestones</span>
+            </div>
+
+            <div class="tl-grid reveal">
+              <div class="tl-list" id="tl-list"></div>
+              <aside class="blade-panel tl-detail" id="tl-detail" aria-live="polite">
+                <div class="tl-detail-top">
+                  <span class="tl-item-date" id="tl-detail-date"></span>
+                  <span class="chart-badge" id="tl-detail-source"></span>
+                </div>
+                <h3 class="tl-detail-title" id="tl-detail-title"></h3>
+                <p class="tl-detail-desc" id="tl-detail-desc"></p>
+                <div class="tl-metrics" id="tl-detail-metrics"></div>
+                <div class="tl-tags" id="tl-detail-tags"></div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="section" id="arsenal">
         <div class="container">
           <div class="section-head">
             <div>
-              <div class="section-eyebrow">02 · FLAGSHIP PRODUCT ARSENAL</div>
+              <div class="section-eyebrow">03 · FLAGSHIP PRODUCT ARSENAL</div>
               <h2 class="section-title">Production Systems &amp; Mobile Ports</h2>
             </div>
             <p class="section-note">Custom non-root Android access layers, WASM emulation, offline economy engines, and first-party telemetry.</p>
@@ -377,7 +459,7 @@
         <div class="container">
           <div class="section-head">
             <div>
-              <div class="section-eyebrow">03 · ARGSENSE RELIABILITY PROOF</div>
+              <div class="section-eyebrow">04 · ARGSENSE RELIABILITY PROOF</div>
               <h2 class="section-title">Production Reliability &amp; Resource Headroom</h2>
             </div>
             <p class="section-note">Aggregated from first-party device telemetry and runtime health pipelines across 1,710 devices.</p>
@@ -446,7 +528,7 @@
         <div class="container">
           <div class="section-head">
             <div>
-              <div class="section-eyebrow">04 · GLOBAL FOOTPRINT &amp; SILICON MATRIX</div>
+              <div class="section-eyebrow">05 · GLOBAL FOOTPRINT &amp; SILICON MATRIX</div>
               <h2 class="section-title">Geographic Distribution &amp; Hardware Coverage</h2>
             </div>
             <p class="section-note">34+ OEM brands, 132+ SoC chipsets, and full Android 11 through Android 17 compatibility.</p>
@@ -524,7 +606,7 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="contact">
         <div class="container">
           <div class="blade-wrap reveal">
             <div class="blade-laser">
@@ -572,6 +654,50 @@
   <script>
     (() => {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Hamburger menu drawer
+      const menuBtn = document.getElementById('menu-toggle');
+      const drawer = document.getElementById('nav-drawer');
+      const drawerLinks = Array.from(drawer.querySelectorAll('.nav-drawer-list a'));
+
+      function setMenuOpen(open) {
+        menuBtn.setAttribute('aria-expanded', String(open));
+        drawer.classList.toggle('open', open);
+      }
+
+      menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMenuOpen(!drawer.classList.contains('open'));
+      });
+
+      drawerLinks.forEach((link) => {
+        link.addEventListener('click', () => setMenuOpen(false));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!drawer.contains(e.target) && !menuBtn.contains(e.target)) {
+          setMenuOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setMenuOpen(false);
+      });
+
+      const sectionTargets = drawerLinks
+        .map((link) => ({ link, el: document.querySelector(link.getAttribute('href')) }))
+        .filter((item) => item.el);
+
+      const spyObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          drawerLinks.forEach((l) => l.classList.remove('active'));
+          const match = sectionTargets.find((s) => s.el === entry.target);
+          if (match) match.link.classList.add('active');
+        });
+      }, { rootMargin: '-25% 0px -60% 0px' });
+
+      sectionTargets.forEach((s) => spyObserver.observe(s.el));
 
       if (!reducedMotion) {
         document.querySelectorAll('.tilt-card').forEach((card) => {
@@ -705,6 +831,313 @@
 
       buildAreaChart('views-chart', 'views-chart-wrap', 'views-tooltip', weeklyViews, '#00e5ff', ' views');
       buildAreaChart('mvs-chart', 'mvs-chart-wrap', 'mvs-tooltip', mvsHours, '#ff2a5f', ' hrs');
+
+      // Verified 18-Month Interactive Timeline (GitHub API + Wayback + ArgSense)
+      const isEngineerMode = document.body.dataset.mode === 'engineer';
+      const tlSeries = {
+        stars: {
+          title: 'Cumulative GitHub Stars (19 Consecutive Months)',
+          sub: 'Exact stargazer timestamps across all public repositories · Jun 2025 – Dec 2026',
+          color: isEngineerMode ? '#a8ff1e' : '#00e5ff',
+          unit: ' stars',
+          data: [
+            { label: 'Jun 25', v: 2, delta: '+2' },   { label: 'Jul 25', v: 3, delta: '+1' },
+            { label: 'Aug 25', v: 8, delta: '+5' },   { label: 'Sep 25', v: 9, delta: '+1' },
+            { label: 'Oct 25', v: 12, delta: '+3' },  { label: 'Nov 25', v: 21, delta: '+9' },
+            { label: 'Dec 25', v: 31, delta: '+10' }, { label: 'Jan 26', v: 46, delta: '+15' },
+            { label: 'Feb 26', v: 61, delta: '+15' }, { label: 'Mar 26', v: 77, delta: '+16' },
+            { label: 'Apr 26', v: 80, delta: '+3' },  { label: 'May 26', v: 92, delta: '+12' },
+            { label: 'Jun 26', v: 112, delta: '+20' },{ label: 'Jul 26', v: 136, delta: '+24' },
+            { label: 'Aug 26', v: 150, delta: '+14' },{ label: 'Sep 26', v: 163, delta: '+13' },
+            { label: 'Oct 26', v: 175, delta: '+12' },{ label: 'Nov 26', v: 185, delta: '+10' },
+            { label: 'Dec 26', v: 187, delta: '+2' }
+          ]
+        },
+        downloads: {
+          title: 'Cumulative Release Asset Downloads (57 Builds)',
+          sub: 'Permanent GitHub Releases API download counts grouped by release month · Dec 2025 – Dec 2026',
+          color: '#a8ff1e',
+          unit: ' DLs',
+          data: [
+            { label: 'Dec 25', v: 0, delta: '1 build' },
+            { label: 'Jun 26', v: 733, delta: '+733' },
+            { label: 'Jul 26', v: 7074, delta: '+6,341' },
+            { label: 'Aug 26', v: 12705, delta: '+5,631' },
+            { label: 'Sep 26', v: 22201, delta: '+9,496' },
+            { label: 'Oct 26', v: 36042, delta: '+13,841' },
+            { label: 'Nov 26', v: 37079, delta: '+1,037' },
+            { label: 'Dec 26', v: 37583, delta: '+504' }
+          ]
+        },
+        releases: {
+          title: 'Monthly Release Cadence (57 Public Builds Shipped)',
+          sub: 'Public GitHub releases shipped per active release month across 9 repositories',
+          color: '#ff2a5f',
+          unit: ' builds',
+          data: [
+            { label: 'Dec 25', v: 1, delta: 'D-LFPS' },
+            { label: 'Jun 26', v: 1, delta: 'v3.3' },
+            { label: 'Jul 26', v: 14, delta: 'Peak month' },
+            { label: 'Aug 26', v: 7, delta: 'Patcher' },
+            { label: 'Sep 26', v: 6, delta: 'v3.6.x' },
+            { label: 'Oct 26', v: 11, delta: 'v3.7.x' },
+            { label: 'Nov 26', v: 10, delta: 'MVS + DQ' },
+            { label: 'Dec 26', v: 7, delta: 'Dec 1–8' }
+          ]
+        }
+      };
+
+      const tlMilestones = [
+        {
+          id: 't1',
+          cat: 'wuwa',
+          dot: 'var(--cyan)',
+          date: 'Jun 20, 2025',
+          source: 'GitHub API · created_at',
+          title: 'Mobile-WuWa-Config Public Launch',
+          impact: 'Published the first open-source Wuthering Waves mobile config presets on GitHub, initiating 19 consecutive months of zero-ad-spend organic discovery.',
+          engineer: 'Created the Mobile-WuWa-Config repository with Python preset generation templates and UE4/5 CVar profiles for Android GPUs.',
+          metrics: [
+            { l: 'Repo Created', v: 'Jun 20, 2025' },
+            { l: 'Lifetime Stars', v: '161 ★ · 26 ⑂' }
+          ],
+          tags: ['Mobile-WuWa-Config', 'Python', 'UE4/5']
+        },
+        {
+          id: 't2',
+          cat: 'wuwa',
+          dot: 'var(--volt-bright)',
+          date: 'Nov 3, 2025',
+          source: 'Wayback Archive Snapshot',
+          title: 'Early Traction Verified (WuWa v2.6 Era)',
+          impact: 'Independently archived on the Internet Archive at 13 stars, 2 forks, and 171 commits—documenting organic momentum months before packaged releases began.',
+          engineer: 'Wayback snapshot (2025-11-03) verifies Vulkan & Non-Vulkan config matrix targeting v2.6 after 171 repository commits.',
+          metrics: [
+            { l: 'Archived Stars', v: '13 ★ · 2 ⑂' },
+            { l: 'Archived Commits', v: '171' }
+          ],
+          tags: ['Wayback Verified', 'Vulkan', 'Non-Vulkan']
+        },
+        {
+          id: 't3',
+          cat: 'wuwa',
+          dot: 'var(--cyan)',
+          date: 'Jun 6 – Jul 25, 2026',
+          source: 'GitHub Releases API',
+          title: 'Release Wave & Ecosystem Expansion (+44 Stars)',
+          impact: 'Shipped 15 packaged builds across June–July—including v3-5 (4,840 downloads), WuWaLab (514 DLs), and Custom Metadata Builder (97 DLs)—driving the highest star month (+24 ★ in July).',
+          engineer: 'Transitioned from raw repo files to versioned GitHub Releases (14 builds in July alone), adding offline-first Kotlin companion WuWaLab and metadata authoring tools.',
+          metrics: [
+            { l: 'Jul Peak Velocity', v: '+24 ★ · 14 Builds' },
+            { l: 'v3-5 Downloads', v: '4,840 DLs' }
+          ],
+          tags: ['v3-5', 'WuWaLab', 'Metadata Builder']
+        },
+        {
+          id: 't4',
+          cat: 'wuwa',
+          dot: 'var(--volt-bright)',
+          date: 'Aug 24 – 31, 2026',
+          source: 'Wayback + GitHub API',
+          title: 'WuWa Web Portal & Standalone Patcher Repo',
+          impact: 'Launched browser-based WuWa Portal utilities on arglax.github.io (verified by Wayback Aug 24) and spun out WuWa-Mobile-Config-Patcher (2,927 downloads across 10 releases).',
+          engineer: 'Shipped client-side LUT XOR Client.log decryptor and DeviceProfiles generator on GitHub Pages alongside the dedicated Kotlin/Shizuku non-root Patcher repo.',
+          metrics: [
+            { l: 'Patcher Releases', v: '2,927 DLs (10 Builds)' },
+            { l: 'Portal Archived', v: 'Aug 24, 2026' }
+          ],
+          tags: ['arglax.github.io', 'Kotlin', 'Non-Root Patcher']
+        },
+        {
+          id: 't5',
+          cat: 'infra',
+          dot: 'var(--volt-bright)',
+          date: 'Sep 2 – Oct 30, 2026',
+          source: 'GitHub API + 66d Archive',
+          title: 'Peak Download Surge (23.3K DLs) & Traffic Archiving',
+          impact: 'Delivered 23,337 release downloads across Sep–Oct—led by v3-6-2 (4,310), v3-6-4 (3,978), and v3-7-6 (6,236, single largest release)—while starting daily GitHub traffic archiving on Sep 30.',
+          engineer: 'Deployed automated GitHub Actions traffic archiving (preserving 76,513 views over 66 days) during peak v3.6–v3.7 release throughput.',
+          metrics: [
+            { l: 'Top Release (v3-7-6)', v: '6,236 DLs' },
+            { l: 'Sep–Oct Total', v: '23,337 DLs' }
+          ],
+          tags: ['v3-7-6', '66-Day Archive', 'GitHub Actions']
+        },
+        {
+          id: 't6',
+          cat: 'engines',
+          dot: 'var(--crimson)',
+          date: 'Nov 15 – 17, 2026',
+          source: 'GitHub API + ArgSense',
+          title: 'MoVibeSkua (MVS) & DreamQuest (DQ) Launch',
+          impact: 'Expanded beyond Wuthering Waves with two Android engine ports—scaling MoVibeSkua to 1,064 downloads, 100 peak DAU, and 14,743.8 verified runtime hours in 19 days.',
+          engineer: 'Shipped C#/.NET automation client (962 ms avg map load) and Rust/WASM DreamQuest port (6.0% avg RAM, 0 OOM kills) instrumented via first-party ArgSense telemetry.',
+          metrics: [
+            { l: 'MVS Runtime', v: '14,743.8 hrs' },
+            { l: 'DQ Stability', v: '262 Sessions · 0 OOM' }
+          ],
+          tags: ['MoVibeSkua', 'DreamQuest', 'ArgSense']
+        },
+        {
+          id: 't7',
+          cat: 'infra',
+          dot: 'var(--cyan)',
+          date: 'Dec 2026',
+          source: 'GitHub API + ArgSense',
+          title: '19-Month Verified Global Footprint',
+          impact: 'Reached 187 stars, 57 public releases, 37,583 total asset downloads, and 1,710 tracked Android devices across 79 countries at 99.85% crash-free reliability.',
+          engineer: 'Sustained 99.85% crash-free sessions across 639+ Android models, 34+ OEMs, and Android 11–17 with 664,171 verified ArgSense telemetry signals.',
+          metrics: [
+            { l: 'GitHub Verified', v: '187 ★ · 37,583 DLs' },
+            { l: 'Device Coverage', v: '79 Countries · 639+ Models' }
+          ],
+          tags: ['19-Month Streak', '99.85% Crash-Free', '57 Builds']
+        }
+      ];
+
+      let activeTlMetric = 'stars';
+      let activeTlFilter = 'all';
+      let activeTlId = 't5';
+
+      function renderTimelineChart() {
+        const s = tlSeries[activeTlMetric];
+        const svg = document.getElementById('tl-chart');
+        const wrap = document.getElementById('tl-chart-wrap');
+        const tip = document.getElementById('tl-tooltip');
+        document.getElementById('tl-chart-title').textContent = s.title;
+        document.getElementById('tl-chart-sub').textContent = s.sub;
+
+        const W = 760, H = 250, padL = 44, padR = 20, padT = 22, padB = 34;
+        const max = Math.max(...s.data.map((d) => d.v), 1) * 1.12;
+        const pts = s.data.map((d, i) => ({
+          ...d,
+          x: padL + (i / (s.data.length - 1)) * (W - padL - padR),
+          y: H - padB - (d.v / max) * (H - padT - padB)
+        }));
+
+        const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${H - padB} L${pts[0].x.toFixed(1)},${H - padB} Z`;
+        const gid = `tl-grad-${activeTlMetric}`;
+        const stepLabel = pts.length > 12 ? 3 : 1;
+
+        const gridSvg = [0, 0.5, 1].map((t) => {
+          const y = H - padB - t * (H - padT - padB);
+          const v = Math.round(max * t);
+          const lbl = v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : `${v}`;
+          return `
+            <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(152,170,194,0.14)" stroke-dasharray="${t === 0 ? '' : '4 4'}" />
+            <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#5d708a" font-size="11" font-family="JetBrains Mono, monospace">${lbl}</text>
+          `;
+        }).join('');
+
+        const xLabels = pts.filter((_, i) => i % stepLabel === 0 || i === pts.length - 1).map((p) => `
+          <text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#98aac2" font-size="11" font-family="JetBrains Mono, monospace">${p.label}</text>
+        `).join('');
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${s.color}" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="${s.color}" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          ${gridSvg}
+          <path d="${areaPath}" fill="url(#${gid})" />
+          <path d="${linePath}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          ${xLabels}
+          ${pts.map((p, idx) => `
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${s.color}" stroke="#050608" stroke-width="1.5" />
+            <rect x="${(p.x - 16).toFixed(1)}" y="0" width="32" height="${H}" fill="transparent" data-tl-idx="${idx}" style="cursor:crosshair" />
+          `).join('')}
+        `;
+
+        svg.querySelectorAll('rect[data-tl-idx]').forEach((hit) => {
+          hit.addEventListener('mouseenter', () => {
+            const p = pts[Number(hit.dataset.tlIdx)];
+            tip.textContent = `${p.label}: ${p.v.toLocaleString()}${s.unit} (${p.delta})`;
+            tip.style.left = `${(p.x / W) * 100}%`;
+            tip.style.top = `${(p.y / H) * 100}%`;
+            tip.classList.add('visible');
+          });
+          hit.addEventListener('mouseleave', () => tip.classList.remove('visible'));
+        });
+        wrap.addEventListener('mouseleave', () => tip.classList.remove('visible'));
+      }
+
+      function renderTimelineList() {
+        const list = document.getElementById('tl-list');
+        const filtered = activeTlFilter === 'all'
+          ? tlMilestones
+          : tlMilestones.filter((m) => m.cat === activeTlFilter);
+
+        document.getElementById('tl-count').textContent = `Showing ${filtered.length} verified milestone${filtered.length === 1 ? '' : 's'}`;
+        if (!filtered.some((m) => m.id === activeTlId) && filtered.length) {
+          activeTlId = filtered[0].id;
+        }
+
+        list.innerHTML = filtered.map((m) => `
+          <button type="button" class="tl-item ${m.id === activeTlId ? 'active' : ''}" data-tl-id="${m.id}">
+            <span class="tl-item-dot" style="background:${m.dot};color:${m.dot}"></span>
+            <span class="tl-item-body">
+              <span class="tl-item-meta">
+                <span class="tl-item-date">${m.date}</span>
+                <span class="tl-item-source">${m.source}</span>
+              </span>
+              <span class="tl-item-title">${m.title}</span>
+            </span>
+          </button>
+        `).join('');
+
+        list.querySelectorAll('.tl-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeTlId = btn.dataset.tlId;
+            renderTimelineList();
+            renderTimelineDetail();
+          });
+        });
+      }
+
+      function renderTimelineDetail() {
+        const m = tlMilestones.find((item) => item.id === activeTlId) || tlMilestones[0];
+        document.getElementById('tl-detail-date').textContent = m.date;
+        document.getElementById('tl-detail-source').textContent = m.source;
+        document.getElementById('tl-detail-title').textContent = m.title;
+        document.getElementById('tl-detail-desc').textContent = isEngineerMode ? m.engineer : m.impact;
+        document.getElementById('tl-detail-metrics').innerHTML = m.metrics.map((met) => `
+          <div class="tl-metric-box">
+            <div class="tl-metric-lbl">${met.l}</div>
+            <div class="tl-metric-val">${met.v}</div>
+          </div>
+        `).join('');
+        document.getElementById('tl-detail-tags').innerHTML = m.tags.map((t) => `<span class="tech-tag">${t}</span>`).join('');
+      }
+
+      document.querySelectorAll('.tl-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeTlMetric = tab.dataset.tlMetric;
+          document.querySelectorAll('.tl-tab').forEach((t) => {
+            const on = t.dataset.tlMetric === activeTlMetric;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', String(on));
+          });
+          renderTimelineChart();
+        });
+      });
+
+      document.querySelectorAll('.tl-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTlFilter = btn.dataset.tlFilter;
+          document.querySelectorAll('.tl-filter-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.tlFilter === activeTlFilter);
+          });
+          renderTimelineList();
+          renderTimelineDetail();
+        });
+      });
+
+      renderTimelineChart();
+      renderTimelineList();
+      renderTimelineDetail();
 
       const mapStage = document.getElementById('world-map-stage');
       const mapTip = document.getElementById('map-tooltip');
