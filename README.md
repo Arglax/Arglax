@@ -9,10 +9,10 @@
 
 <p align="center">
   <a href="https://arglax.github.io/Arglax/impact.html">
-    <img src="https://img.shields.io/badge/IMPACT_VIEW-36.8K_DOWNLOADS_%C2%B7_79_COUNTRIES-050608?style=for-the-badge&logo=github&logoColor=00E5FF&labelColor=0D121C" height="30" alt="Impact View" />
+    <img src="https://img.shields.io/badge/IMPACT_VIEW-40.8K_DOWNLOADS_%C2%B7_86_COUNTRIES-050608?style=for-the-badge&logo=github&logoColor=00E5FF&labelColor=0D121C" height="30" alt="Impact View" />
   </a>
   <a href="https://arglax.github.io/Arglax/engineer.html">
-    <img src="https://img.shields.io/badge/ENGINEER_VIEW-14.7K_RUN_HRS_%C2%B7_99.85%25_CRASH--FREE-050608?style=for-the-badge&logo=android&logoColor=A8FF1E&labelColor=0D121C" height="30" alt="Engineer View" />
+    <img src="https://img.shields.io/badge/ENGINEER_VIEW-18K_RUN_HRS_%C2%B7_99.75%25_CRASH--FREE-050608?style=for-the-badge&logo=android&logoColor=A8FF1E&labelColor=0D121C" height="30" alt="Engineer View" />
   </a>
   <a href="mailto:arglaxgaming.official@gmail.com">
     <img src="https://img.shields.io/badge/EMAIL-arglaxgaming.official%40gmail.com-050608?style=for-the-badge&logo=gmail&logoColor=FF2A5F&labelColor=0D121C" height="30" alt="Email Arglax" />

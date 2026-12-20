@@ -68,7 +68,7 @@
     <g transform="translate(24, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#1b324a" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#00e5ff"/>
-      <text x="82" y="52" text-anchor="middle" class="val">36,816</text>
+      <text x="82" y="52" text-anchor="middle" class="val">40,827</text>
       <text x="82" y="82" text-anchor="middle" class="lbl">RELEASE DOWNLOADS</text>
     </g>
 
@@ -76,7 +76,7 @@
     <g transform="translate(201, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#1b324a" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#00e5ff"/>
-      <text x="82" y="52" text-anchor="middle" class="val">76,513</text>
+      <text x="82" y="52" text-anchor="middle" class="val">85,619</text>
       <text x="82" y="82" text-anchor="middle" class="lbl">ORGANIC VIEWS</text>
     </g>
 
@@ -84,7 +84,7 @@
     <g transform="translate(378, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#3d1c2b" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#ff2a5f"/>
-      <text x="82" y="52" text-anchor="middle" class="val">14,744 hrs</text>
+      <text x="82" y="52" text-anchor="middle" class="val">17,953 hrs</text>
       <text x="82" y="82" text-anchor="middle" class="lbl">ENGINE RUNTIME</text>
     </g>
 
@@ -92,7 +92,7 @@
     <g transform="translate(555, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#243a1d" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#a8ff1e"/>
-      <text x="82" y="52" text-anchor="middle" class="val">79</text>
+      <text x="82" y="52" text-anchor="middle" class="val">86</text>
       <text x="82" y="82" text-anchor="middle" class="lbl">COUNTRIES</text>
     </g>
 
@@ -100,7 +100,7 @@
     <g transform="translate(732, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#243a1d" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#a8ff1e"/>
-      <text x="82" y="52" text-anchor="middle" class="val">99.85%</text>
+      <text x="82" y="52" text-anchor="middle" class="val">99.75%</text>
       <text x="82" y="82" text-anchor="middle" class="lbl">CRASH-FREE</text>
     </g>
 
