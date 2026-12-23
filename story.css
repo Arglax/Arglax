@@ -1,0 +1,84 @@
+/* Shared by the portfolio, Impact and Engineer pages: easier letters, and scrolling that tells one story. */
+
+/* pages fade into each other */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* ---------- letters ----------
+   The old display font drew S, E, 5, 8 and 9 as nearly the same closed box. Exo 2 keeps the technical look with open shapes. */
+:root {
+  --font-display: 'Exo 2', 'Inter', system-ui, sans-serif;
+  --font-hud: 'Exo 2', 'Inter', system-ui, sans-serif;
+  --text-secondary: #b9c8dc;
+  --text-muted: #93a6c0;
+}
+.brand-title { font-family: 'Orbitron', 'Exo 2', sans-serif; } /* the logo stays as it is */
+
+body[data-mode='showcase'] .nums dd, .hero-title, .section-title, .cta-title, .manifesto-copy, .bridge p { font-weight: 700; }
+.hero-title { font-size: clamp(2.3rem, 6vw, 4.9rem); letter-spacing: 0.035em; line-height: 1.12; }
+.section-title { font-size: clamp(1.7rem, 3.2vw, 2.7rem); letter-spacing: 0.035em; line-height: 1.22; text-wrap: balance; }
+.manifesto-copy { letter-spacing: 0.012em; line-height: 1.45; }
+
+/* small labels: larger, a little less spread out, and lighter gray */
+.brand-sub { font-size: 0.72rem; letter-spacing: 0.08em; }
+.mode-btn { font-size: 0.86rem; } .menu-toggle { font-size: 0.9rem; } .btn-predator { font-size: 1rem; }
+.live-pill, .hero-kicker, .section-eyebrow, .product-cat, .kpi-tag, .kpi-sub, .open-stat-lbl, .gauge-sub, .t-chip-lbl, .tl-tab, .tl-filter-btn, .tl-count, .tl-item-date, .sub-block-title, .spec-pill, .ref-name, .chart-badge, .chart-tooltip, .nav-drawer-label { font-size: 0.82rem; letter-spacing: 0.04em; line-height: 1.5; }
+.product-badge, .pm-lbl, .tech-tag, .intensity-legend, .tl-legend, .tl-item-source, .tl-metric-lbl, .ref-strip-title { font-size: 0.79rem; letter-spacing: 0.03em; line-height: 1.45; }
+.bar-name, .bar-count, .open-stat-sub, .chart-subtitle, .proof-ribbon, .footer { font-size: 0.88rem; line-height: 1.5; }
+.section-note { font-size: 1.04rem; line-height: 1.6; } .kpi-label { font-size: 1.04rem; }
+.chart-title { font-size: 1.25rem; letter-spacing: 0.03em; } .gauge-title, .tl-item-title { font-size: 1.1rem; letter-spacing: 0.02em; line-height: 1.35; } .product-name { font-size: 1.45rem; letter-spacing: 0.02em; }
+.pm-val, .ref-val, .tl-metric-val, .t-chip-val, .open-stat-val, .kpi-value, .gauge-center { font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+
+/* ---------- the story ---------- */
+.bridge { position: relative; z-index: 1; display: grid; place-items: center; height: 62vh; min-height: 400px; overflow: hidden; }
+.bridge canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bridge p { position: relative; max-width: 24em; margin: 0; padding: 0.9em 1.6em; text-align: center; font: 700 clamp(1.6rem, 3.9vw, 3.2rem)/1.25 var(--font-display); letter-spacing: 0.015em; text-wrap: balance; color: #fff; background: radial-gradient(closest-side, #050608 62%, transparent); opacity: var(--s, 1); transform: translateY(calc(var(--y, 0) * 46px)); }
+.seen { max-width: 46em; margin: 26px auto 0; font-size: 1.04rem; line-height: 1.6; color: var(--text-secondary); } .seen b { color: #fff; } .seen a { color: var(--cyan); }
+.section { padding: 64px 0; } .section-head { border: 0; } .hero-kpis { margin-top: 34px; }
+
+/* ---------- graphs ---------- */
+.fig { margin: 0 0 22px; padding: clamp(18px, 3vw, 38px); } .charts-grid .fig { margin: 0; }
+.fig figcaption { max-width: 44em; } .fig-title { margin: 0; font: 700 clamp(1.25rem, 2.2vw, 1.75rem)/1.28 var(--font-display); letter-spacing: 0.015em; color: #fff; text-wrap: balance; }
+.fig figcaption p { margin: 10px 0 0; font-size: 1.04rem; line-height: 1.6; color: var(--text-secondary); }
+.plot { position: relative; height: clamp(230px, 40vh, 340px); margin: 54px 6px 44px 46px; cursor: crosshair; touch-action: pan-y; }
+.plot .grid span { position: absolute; left: -46px; right: 0; padding-right: 100%; border-bottom: 1px solid rgba(152, 170, 194, 0.16); font: 500 0.84rem/1 var(--font-body); color: var(--text-muted); transform: translateY(1px); padding-bottom: 5px; }
+@property --p { syntax: '<number>'; inherits: true; initial-value: 1; } .plot { transition: --p 0.5s ease-out; }
+.plot .ink { position: absolute; inset: -6px 0 0; clip-path: inset(0 calc((1 - var(--p, 1)) * 100%) 0 0); } .plot svg { position: absolute; inset: 6px 0 0; width: 100%; height: calc(100% - 6px); overflow: visible; }
+.plot .area { fill: var(--ink); opacity: 0.12; } .plot .line { fill: none; stroke: var(--ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.plot .bar { position: absolute; bottom: 0; width: min(56px, 9%); transform: translateX(-50%); background: var(--ink); border-radius: 4px 4px 0 0; }
+.note { position: absolute; margin: 0; opacity: 0; transition: opacity 0.35s; pointer-events: none; } .note.on { opacity: 1; }
+.note b { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border: 2px solid #0b1018; border-radius: 50%; background: var(--ink); } .plot:has(.bar) .note b { display: none; }
+.note span { position: absolute; bottom: 14px; left: 0; transform: translateX(-50%); width: max-content; max-width: 11.5em; font: 600 0.92rem/1.3 var(--font-body); text-align: center; color: #fff; text-shadow: 0 0 6px #0b1018, 0 0 3px #0b1018; }
+.note.l span { transform: translateX(-4px); text-align: left; } .note.r span { transform: translateX(calc(-100% + 6px)); text-align: right; }
+.tick { position: absolute; top: calc(100% + 12px); transform: translateX(-50%); font: 500 0.84rem/1 var(--font-body); color: var(--text-secondary); white-space: nowrap; } .tick.first { transform: none; } .tick.last { transform: translateX(-100%); }
+.cross { position: absolute; top: 0; bottom: 0; width: 1px; background: #ffffff70; opacity: 0; } .tip { position: absolute; bottom: calc(100% + 16px); margin: 0; padding: 7px 12px; transform: translateX(-50%); background: #0b1018; border: 1px solid var(--ink); font: 600 0.92rem/1.3 var(--font-body); color: #fff; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 3; }
+.plot.live .cross, .plot.live .tip { opacity: 1; }
+.fig details { margin-top: 6px; color: var(--text-secondary); } .fig summary { width: max-content; padding: 6px 0; cursor: pointer; font-size: 0.95rem; } .fig table { margin-top: 8px; border-collapse: collapse; } .fig th, .fig td { padding: 5px 26px 5px 0; text-align: left; font-weight: 500; font-size: 0.95rem; font-variant-numeric: tabular-nums; } .fig td { color: #fff; }
+.pk-val { font-size: clamp(0.82rem, 1.5vw, 1.05rem); } .pk-bars { margin-top: 26px; }
+.map-row { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 34px; align-items: center; } .world-map-stage { margin: 0; } .map-row .bar-row, .fig .bar-row { grid-template-columns: 11.5em minmax(0, 1fr) 3em; } .fig figcaption + .bar-list { margin-top: 24px; } .fig .bar-name { overflow: visible; font-family: var(--font-body); }
+
+/* ---------- who we can't see ---------- */
+.fields { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 30px clamp(20px, 3vw, 44px); align-items: end; margin-top: 34px; }
+.fields svg { display: block; width: 100%; max-height: 330px; } .fields path { fill: none; stroke: #8fa6c4; stroke-width: 1.3; opacity: 0.7; } .fields path.on { fill: var(--cyan); stroke: var(--cyan); opacity: 1; }
+.fields h4 { margin: 18px 0 6px; font: 700 1.12rem/1.35 var(--font-display); letter-spacing: 0.015em; color: #fff; } .fields p { margin: 0; line-height: 1.55; color: var(--text-secondary); } .fields > div { display: grid; grid-template-rows: auto auto 1fr; } .fields { align-items: start; }
+.ceiling { max-width: 44em; margin: 54px auto 0; text-align: center; } .ceiling p { margin: 0; font-size: 1.08rem; line-height: 1.65; color: var(--text-secondary); } .ceiling strong { display: block; margin: 6px 0 14px; font: 700 clamp(2.3rem, 7vw, 5.2rem)/1.1 var(--font-display); letter-spacing: 0.01em; color: #fff; }
+
+/* ---------- into the next page ---------- */
+.handoff { position: relative; z-index: 1; height: 290vh; } .hand-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; place-items: center; }
+.hand-stage::before { content: ''; position: absolute; inset: 0; background: #050608; opacity: var(--wash, 1); } .hand-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hand-now, .hand-next { grid-area: 1 / 1; position: relative; margin: 0; padding: 0 24px; text-align: center; color: #fff; }
+.hand-now { max-width: 18em; padding: 0.8em 1.4em; background: radial-gradient(closest-side, #050608 62%, transparent); font: 700 clamp(1.9rem, 5vw, 4rem)/1.2 var(--font-display); letter-spacing: 0.01em; text-wrap: balance; opacity: var(--now, 0); transform: translateY(calc((var(--now, 0) - 1) * 90px)); }
+.hand-next { display: grid; justify-items: center; gap: 10px; text-decoration: none; opacity: var(--next, 1); transform: translateY(calc((1 - var(--next, 1)) * 34vh)) scale(calc(0.8 + 0.2 * var(--next, 1))); }
+.hand-next span { font: 500 1.15rem/1.4 var(--font-body); color: var(--text-secondary); } .hand-next b { font: 700 clamp(2.7rem, 9vw, 7.4rem)/1.05 var(--font-display); letter-spacing: 0.01em; view-transition-name: next-title; } .hand-next em { max-width: 30em; font: 400 clamp(1.05rem, 1.7vw, 1.3rem)/1.55 var(--font-body); color: #d5e0ef; }
+.hand-go { width: min(260px, 60vw); height: 4px; margin-top: 22px; background: #ffffff2e; } .hand-go u { display: block; height: 100%; background: #fff; transform: scaleX(var(--bar, 1)); transform-origin: 0 50%; } .hand-next small { font: 500 0.98rem/1.5 var(--font-body); color: var(--text-secondary); }
+.hand-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px 20px; background: linear-gradient(transparent, #050608 38%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 0; font-size: 0.92rem; color: var(--text-secondary); opacity: var(--next, 1); } .hand-foot a { color: #fff; }
+.handoff.go .hand-next { transition: transform 0.42s ease-in, opacity 0.42s; transform: scale(1.14); } .handoff.go .hand-foot, .handoff.go small { opacity: 0; transition: opacity 0.2s; }
+.hero-title, .stage .slide.on h2 { view-transition-name: next-title; }
+
+@media (max-width: 900px) { .fields, .map-row { grid-template-columns: minmax(0, 1fr); } .f2 svg, .f3 svg { max-width: 300px; } .plot { margin-left: 40px; } .plot .grid span { left: -40px; } .tick.extra { display: none; } .note span { max-width: 8em; font-size: 0.85rem; } }
+@media (prefers-reduced-motion: reduce) { .handoff { height: 100svh; } .hand-now { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero > .container { translate: 0 calc(var(--h, 0) * 20vh); opacity: calc(1 - var(--h, 0) * 0.85); }
+  .section-head { scale: calc(0.86 + 0.14 * var(--q, 1)); translate: 0 calc((1 - var(--q, 1)) * 70px); opacity: calc(0.15 + 0.85 * var(--q, 1)); }
+  .reveal { translate: 0 calc((1 - var(--q, 1)) * var(--far, 70px)); }
+}

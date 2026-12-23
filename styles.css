@@ -1870,3 +1870,36 @@ body[data-mode="engineer"] .tl-item-date {
     stroke-dashoffset: 0;
   }
 }
+
+/* ==========================================================================
+   LAST YEAR'S VISITOR PEAKS
+   ========================================================================== */
+.peaks { margin-top: 22px; }
+.pk-bars {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 14px);
+  align-items: end;
+  height: 250px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pk-bars li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.pk-val { font: 700 clamp(0.72rem, 1.5vw, 1.05rem) var(--font-hud); color: var(--text-primary); }
+.pk-bars i {
+  display: block;
+  width: 100%;
+  height: calc(var(--h) * 82%);
+  margin-top: 6px;
+  background: linear-gradient(var(--cyan), rgba(0, 229, 255, 0.22));
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.9s var(--ease-out-expo);
+}
+.peaks.is-visible .pk-bars i { transform: none; }
+.pk-lbl { margin-top: 8px; font: 500 0.78rem var(--font-body); color: var(--text-secondary); }
+.pk-tops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-subtle); text-align: center; }
+.pk-tops strong { display: block; font: 800 clamp(1.7rem, 4.5vw, 2.9rem)/1.1 var(--font-display); color: #fff; }
+.pk-tops span { display: block; margin-top: 6px; color: var(--text-secondary); font-size: 0.92rem; }
+@media (max-width: 767px) { .pk-bars { height: 200px; } }
