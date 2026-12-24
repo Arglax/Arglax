@@ -1,7 +1,7 @@
 /* Soft background music, one small original theme per project (showcase/music/*.json, each loaded only when needed).
    Music.play(key) crossfades to a theme, Music.play(null) fades out. */
 const Music = (() => {
-  const LEN = /*LEN*/{"brewlytics": 41.14286, "config-patcher": 36.92308, "cvlytics": 34.28571, "dreamquest": 51.42857, "farcave": 38.4, "lbelieve": 35.12195, "metadata-builder": 37.89474, "mvs": 51.89189, "resize": 40, "solar-dashboard": 43.63636, "wuwa-configs": 30.96774}/*END*/, VOL = 0.7, OVER = 0.6;
+  const LEN = /*LEN*/{"brewlytics": 41.14286, "config-patcher": 36.92308, "cvlytics": 34.28571, "dreamquest": 51.42857, "farcave": 38.4, "lbelieve": 35.12195, "metadata-builder": 37.89474, "mvs": 51.89189, "resize": 40, "solar-dashboard": 43.63636, "wuwa-configs": 30.96774, "line-follower": 38.4, "liquid-dispenser": 37.89474, "buzzer": 33.10345}/*END*/, VOL = 0.7, OVER = 0.6;
   let ctx, out, now = null, want = null, on = false, swap; const files = new Map(), raw = new Map();
   // The themes are stored as text, because download managers take .mp3 files away from the page. They load ahead of the pictures.
   const ask = async (key, left = 2) => {

@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Circuits and prototypes by Arglax</title>
+    <meta
+      name="description"
+      content="A line follower without a microcontroller, an Arduino liquid dispenser and a three-player buzzer: how each one works, with 3D models and simulators to try."
+    />
+    <meta name="theme-color" content="#0a1020" />
+    <meta property="og:title" content="Circuits and prototypes by Arglax" />
+    <meta property="og:image" content="https://arglax.github.io/Arglax/showcase/line-follower-wide.webp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Fredoka:wght@600&family=Bungee&family=Exo+2:wght@700&family=Inter:wght@400;600&display=swap"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: #0a1020;
+        color: #eef3fa;
+        font:
+          400 1.08rem/1.6 Inter,
+          system-ui,
+          sans-serif;
+      }
+      a {
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid #f2c230;
+        outline-offset: 3px;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .in {
+        width: min(1160px, 100% - 40px);
+        margin-inline: auto;
+      }
+      h1,
+      h3 {
+        font-family: "Exo 2", sans-serif;
+        line-height: 1.15;
+      }
+      h1 {
+        margin: 0;
+        max-width: 15em;
+        font-size: clamp(2rem, 5vw, 3.6rem);
+      }
+      h2 {
+        margin: 0 0 14px;
+        font-weight: 400;
+        line-height: 1;
+      }
+      h3 {
+        margin: 0 0 6px;
+        font-size: 1.25rem;
+      }
+      p {
+        margin: 0 0 1em;
+        max-width: 42em;
+      }
+
+      header {
+        padding: 26px 0 56px;
+      }
+      header .back {
+        display: inline-block;
+        padding: 10px 0;
+        margin-bottom: 34px;
+        font-weight: 600;
+      }
+      header p {
+        margin: 18px 0 0;
+        font-size: 1.2rem;
+      }
+
+      section {
+        padding: clamp(48px, 8vw, 96px) 0;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: clamp(24px, 5vw, 64px);
+        align-items: center;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 50px;
+        margin: 8px 10px 0 0;
+        padding: 0 24px;
+        background: var(--b);
+        color: var(--t);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .btn:hover {
+        filter: brightness(1.12);
+      }
+
+      #line-follower {
+        --b: #1d1c19;
+        --t: #fff;
+        background: #ded9cc;
+        color: #1d1c19;
+      }
+      #line-follower h2 {
+        font:
+          800 clamp(3rem, 8vw, 6rem)/0.9 "Big Shoulders Display",
+          sans-serif;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0 28px;
+        margin: 56px 0 0;
+        padding: 0;
+        list-style: none;
+        border-top: 14px solid #1d1c19;
+      }
+      .steps li {
+        position: relative;
+        padding-top: 30px;
+      }
+      .steps li::before {
+        content: "";
+        position: absolute;
+        top: -19px;
+        left: 0;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #f2c230;
+        border: 4px solid #1d1c19;
+      }
+      .steps p {
+        font-size: 1rem;
+      }
+      .steps a,
+      .tools a {
+        font-weight: 600;
+      }
+      .tools {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px;
+        margin-top: 48px;
+        padding-top: 36px;
+        border-top: 2px solid #1d1c1933;
+      }
+      .note {
+        margin: 34px 0 0;
+        font-size: 1rem;
+      }
+
+      #liquid-dispenser {
+        --b: #4cc4f5;
+        --t: #04182b;
+        background: #0a2a4c;
+      }
+      #liquid-dispenser h2 {
+        font:
+          600 clamp(2.4rem, 6vw, 4.4rem)/1 Fredoka,
+          sans-serif;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-top: 10px;
+        font-size: 0.98rem;
+        color: #c3d6ea;
+      }
+      .pics {
+        display: grid;
+        grid-template-columns: 1fr 1.31fr;
+        gap: 24px;
+        margin-top: 44px;
+      }
+      .pics img {
+        height: clamp(220px, 34vw, 410px);
+        object-fit: cover;
+        border-radius: 16px;
+      }
+
+      #buzzer {
+        background: #231046;
+      }
+      #buzzer h2 {
+        font:
+          400 clamp(1.9rem, 5.4vw, 4rem)/1.05 Bungee,
+          sans-serif;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px 26px;
+        margin: 0;
+      }
+      dt {
+        font-weight: 600;
+        color: #ffd84a;
+      }
+      dd {
+        margin: 0;
+      }
+      .inside {
+        display: grid;
+        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+        gap: clamp(24px, 4vw, 52px);
+        align-items: center;
+        margin-top: 56px;
+      }
+      .inside img {
+        border-radius: 14px;
+      }
+      .parts {
+        margin: 0;
+        padding-left: 1.9em;
+        line-height: 1.5;
+      }
+      .parts li::marker {
+        color: #ffd84a;
+        font-weight: 600;
+      }
+      #buzzer h3 {
+        margin-bottom: 16px;
+      }
+
+      footer {
+        padding: 40px 0 60px;
+        color: #b7c4d6;
+      }
+
+      @media (max-width: 900px) {
+        .two,
+        .inside,
+        .pics {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .steps {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 18px;
+          border-top: 0;
+          border-left: 12px solid #1d1c19;
+          padding-left: 26px;
+        }
+        .steps li {
+          padding-top: 0;
+        }
+        .steps li::before {
+          top: 3px;
+          left: -44px;
+        }
+        .tools {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 460px) {
+        dl {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        dd {
+          margin-bottom: 12px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="in">
+        <a class="back" href="../portfolio.html#line-follower">Back to the portfolio</a>
+        <h1>Circuits and prototypes</h1>
+        <p>
+          A robot, a pump and a quiz buzzer. Here is how each one works, and what you can try in your browser.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <section id="line-follower">
+        <div class="in">
+          <div class="two">
+            <div>
+              <h2>Line Follower</h2>
+              <p>
+                This robot follows black tape with no microcontroller and no code. Two infrared sensors sit
+                just outside the tape. When one sees black, the op-amp chip switches off the motor on that
+                side, and the robot turns back to the line.
+              </p>
+              <p>I made it for Signals and Systems, then kept redesigning the circuit.</p>
+              <a class="btn" href="line-follower-rev-c-half.html">Open the latest 3D model</a>
+            </div>
+            <img
+              src="img/lf-wide.webp"
+              width="1600"
+              height="1000"
+              alt="3D model of the robot on black tape, with its breadboard, batteries and two sensors"
+            />
+          </div>
+          <ol class="steps">
+            <li>
+              <h3>Prototype</h3>
+              <p>The op-amps work as on/off switches, so each motor is either fully on or off.</p>
+              <a href="line-follower-prototype.html">Open the prototype</a>
+            </li>
+            <li>
+              <h3>Rev B</h3>
+              <p>
+                One shared reference voltage, resistors that protect the op-amp outputs, and capacitors that
+                steady the battery.
+              </p>
+              <a href="line-follower-rev-b.html">Open Rev B</a>
+            </li>
+            <li>
+              <h3>Rev C</h3>
+              <p>
+                The op-amps became amplifiers with a trimpot each, so mismatched motors can be balanced. The
+                cost is a lower top speed.
+              </p>
+              <a href="line-follower-rev-c.html">Open Rev C</a>
+            </li>
+            <li>
+              <h3>Half breadboard</h3>
+              <p>The Rev C circuit fitted onto 30 columns, with a hole number for every leg.</p>
+              <a href="line-follower-rev-c-half.html">Open the half breadboard</a>
+            </li>
+          </ol>
+          <div class="tools">
+            <div>
+              <h3>Breadboard Lab</h3>
+              <p>
+                Wire the circuit yourself. The page solves what you built, so a backward diode acts like one.
+              </p>
+              <a href="breadboard-lab.html">Open the lab</a>
+            </div>
+            <div>
+              <h3>Setup Simulator</h3>
+              <p>Type in your parts and sizes, and it test-drives the robot on five tracks.</p>
+              <a href="setup-simulator.html">Open the simulator</a>
+            </div>
+            <div>
+              <h3>Circuit diagram</h3>
+              <p>The Rev C schematic, with the breadboard hole beside every pin.</p>
+              <a href="circuit-diagram.html">Open the diagram</a>
+            </div>
+          </div>
+          <p class="note">
+            Rev C values are worked out from datasheets and have not been tested on the bench yet.
+          </p>
+        </div>
+      </section>
+
+      <section id="liquid-dispenser">
+        <div class="in">
+          <h2>Liquid Dispenser</h2>
+          <p>
+            Choose 2, 5, 10, 15 or 20 mL and press GO. An Arduino Uno runs a 12 V peristaltic pump through a
+            motor driver, and the buzzer sounds when something needs attention. The design has an emergency
+            stop and a 30-second limit, so the pump cannot run on forever.
+          </p>
+          <a class="btn" href="liquid-dispenser.html">Open the 3D model</a>
+          <div class="pics">
+            <figure>
+              <img
+                src="../showcase/live/ld-photo.webp"
+                width="1100"
+                height="895"
+                loading="lazy"
+                alt="The prototype: pump, red motor driver, Arduino Uno, three yellow buttons and a buzzer on a breadboard"
+              />
+              <figcaption>The prototype, being wired.</figcaption>
+            </figure>
+            <figure>
+              <img
+                src="img/disp-wide.webp"
+                width="1600"
+                height="1000"
+                loading="lazy"
+                alt="3D model of the full dispenser with an LCD, two cups and a scale"
+              />
+              <figcaption>The full design in 3D, with an LCD and a scale to check the volume.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="buzzer">
+        <div class="in two">
+          <div>
+            <h2>Buzzer Circuit</h2>
+            <p>
+              A quiz buzzer that settles who was first. One press sounds the buzzer and locks out the other
+              buttons. About seven seconds later, two short buzzes tell everyone it is ready again.
+            </p>
+            <p>
+              I took this one from idea to finished product: the circuit, the 3D-printed case, and an 8-page
+              user manual with a quick start, wiring diagram, safety rules and troubleshooting.
+            </p>
+          </div>
+          <div>
+            <h3>Technical specifications</h3>
+            <dl>
+              <dt>Input voltage</dt>
+              <dd>5V – 12V DC</dd>
+              <dt>Power connection</dt>
+              <dd>USB-A / battery clip</dd>
+              <dt>Output</dt>
+              <dd>30 – 85 dB @ 5V (approximate)</dd>
+              <dt>Operating temp</dt>
+              <dd>0°C to 50°C</dd>
+              <dt>Box dimensions</dt>
+              <dd>23.6 cm x 14.6 cm x 6.8 cm</dd>
+              <dt>Wire length</dt>
+              <dd>3 meters</dd>
+              <dt>Controller</dt>
+              <dd>Arduino Uno R3</dd>
+              <dt>Buttons</dt>
+              <dd>3, expandable to 6</dd>
+            </dl>
+          </div>
+        </div>
+        <div class="in inside">
+          <figure>
+            <img
+              src="img/buzzer-inside.webp"
+              width="858"
+              height="546"
+              loading="lazy"
+              alt="Inside the 3D-printed buzzer box, powered on: Arduino Uno, breadboard, buzzer, 9 V battery and bundled button wires, with numbered labels"
+            />
+            <figcaption>Inside the finished box, powered on.</figcaption>
+          </figure>
+          <ol class="parts">
+            <li>Spare 9 V battery case</li>
+            <li>9 V battery holder</li>
+            <li>USB power cable</li>
+            <li>Barrel jack</li>
+            <li>+5 V from the Arduino</li>
+            <li>Ground (GND)</li>
+            <li>Green power light</li>
+            <li>Jumper for the power light</li>
+            <li>Piezo buzzer, 3 to 24 V</li>
+            <li>+5 V splice</li>
+            <li>Ground splice</li>
+            <li>Yellow light wire</li>
+            <li>Blue light wire</li>
+            <li>Red light wire</li>
+            <li>Yellow button wire</li>
+            <li>Blue button wire</li>
+            <li>Red button wire</li>
+            <li>Tape that holds the wires</li>
+            <li>Wires to the buttons</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="in">Made by Arglax. <a href="../portfolio.html">See everything else I make</a></div>
+    </footer>
+  </body>
+</html>

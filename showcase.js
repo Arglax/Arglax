@@ -117,6 +117,44 @@
       b.forEach((x, i) => x.addEventListener('click', () => go(i)));
       return { start() { go(warm ? 0 : 1); clearInterval(id); if (!calm.matches) id = setInterval(draw, 110); }, stop() { clearInterval(id); } };
     },
+    // two sensors, two motors: a sensor that sees tape stops the motor on its own side
+    'line-follower'(el) {
+      const cv = $('.t-can', el), c = cv.getContext('2d'), b = $$('.pick button', el), slim = innerWidth < 700, W = slim ? 640 : 1200, H = slim ? 700 : 680, MM = slim ? 1.7 : 1.35; cv.width = W; cv.height = H;
+      const D = slim ? 'M320 90H400A130 130 0 0 1 530 220C530 330 440 330 440 400S530 480 530 520A110 110 0 0 1 420 630H230A120 120 0 0 1 110 510V220A130 130 0 0 1 240 90Z' : 'M600 110H920A170 170 0 0 1 1090 280V390A170 170 0 0 1 920 560C780 560 760 440 600 440S420 560 280 560A170 170 0 0 1 110 390V280A170 170 0 0 1 280 110Z';
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); line.setAttribute('d', D); const tape = new Path2D(D), n = 900, len = line.getTotalLength(), pt = Array.from({ length: n }, (_, i) => { const p = line.getPointAtLength(len * i / n); return [p.x * MM, p.y * MM]; });
+      let x, y, a, k, L, R, lt, rt, trail, id, wait = 0; const at = i => pt[(i % n + n) % n];
+      const set = i => { const p = at(i), q = at(i + 2); a = Math.atan2(q[1] - p[1], q[0] - p[0]); k = i; x = p[0] - 38 * Math.cos(a); y = p[1] - 38 * Math.sin(a); L = R = 0; trail = []; };
+      const near = (px, py) => { let best = 1e9, bi = k; for (let j = -45; j <= 45; j++) { const p = at(k + j), d = Math.hypot(px - p[0], py - p[1]); if (d < best) { best = d; bi = k + j; } } return [best, bi]; };
+      const step = dt => {
+        const C = Math.cos(a), S = Math.sin(a), fx = x + 38 * C, fy = y + 38 * S; lt = near(fx + 28 * S, fy - 28 * C)[0] < 25.4; rt = near(fx - 28 * S, fy + 28 * C)[0] < 25.4;
+        L += ((lt ? 0 : 205) - L) * dt / 0.14; R += ((rt ? 0 : 211) - R) * dt / 0.14; a += (L - R) / 160 * dt; x += (L + R) / 2 * C * dt; y += (L + R) / 2 * S * dt; const [d, i] = near(fx, fy); k = (i + n) % n; if (d > 120) set(k);
+      };
+      const draw = () => {
+        c.clearRect(0, 0, W, H); c.lineWidth = 50.8 / MM; c.strokeStyle = '#141412'; c.stroke(tape); c.lineWidth = 3; c.strokeStyle = '#f2c230'; c.beginPath(); trail.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke();
+        c.save(); c.translate(x / MM, y / MM); c.rotate(a); c.scale(1 / MM, 1 / MM); c.shadowColor = '#0006'; c.shadowBlur = 14; c.shadowOffsetY = 8;
+        for (const [s, on] of [[-1, !lt], [1, !rt]]) { c.fillStyle = '#1b1b1b'; c.beginPath(); c.roundRect(-33, s * 80 - 12, 66, 24, 6); c.fill(); c.shadowColor = '#0000'; c.fillStyle = on ? '#f2c230' : '#6b675c'; c.fillRect(-20, s * 80 - 5, 40, 10); }
+        c.fillStyle = '#2d2d2b'; c.beginPath(); c.roundRect(-70, -64, 100, 128, 8); c.fill(); c.fillStyle = '#c9354a'; for (let i = 0; i < 4; i++) c.fillRect(-64, -40 + i * 21, 34, 17); c.fillStyle = '#f3f0e6'; c.fillRect(-22, -46, 44, 92); c.fillStyle = '#222'; c.fillRect(-8, -14, 16, 28);
+        for (const [s, on] of [[-1, lt], [1, rt]]) { c.fillStyle = '#2456c8'; c.fillRect(28, s * 28 - 7, 14, 14); c.fillStyle = on ? '#ff4433' : '#3ddc6a'; c.beginPath(); c.arc(40, s * 28, 8, 0, 7); c.fill(); } c.restore();
+      };
+      const push = s => { x += s * 14 * Math.sin(a); y -= s * 14 * Math.cos(a); draw(); }; b[0].addEventListener('click', () => push(1)); b[1].addEventListener('click', () => push(-1)); set(0); step(0); draw();
+      return { start() { clearInterval(id); if (!calm.matches) id = setInterval(() => { for (let i = 0; i < 8; i++) step(1 / 120); if (++wait % 4 === 0) { trail.push([x / MM, y / MM]); if (trail.length > 60) trail.shift(); } draw(); }, 33); }, stop() { clearInterval(id); } };
+    },
+    'liquid-dispenser'(el) {
+      const b = $$('.pick button', el), water = $('.q-water', el), drop = $('.q-drop', el), [l1, l2] = $$('.q-lcd span', el), seq = [2, 0, 3, 1, 4]; let ml = 0, goal = 0, id, rest = 0, turn = 0, auto = true;
+      const draw = () => { const h = ml * 9.5; water.setAttribute('y', 230 - h); water.setAttribute('height', h); drop.style.opacity = ml < goal ? 1 : 0; l1.textContent = `Preset: ${goal} mL`; l2.textContent = ml < goal ? `Running ${ml.toFixed(1)}` : `Done ${ml.toFixed(1)}`; };
+      const go = i => { press(b, b[i]); goal = +b[i].dataset.ml; ml = calm.matches ? goal : 0; rest = 0; draw(); };
+      b.forEach((x, i) => x.addEventListener('click', () => { auto = false; go(i); })); go(2);
+      return { start() { clearInterval(id); if (!calm.matches) id = setInterval(() => { if (ml < goal) { ml = Math.min(goal, ml + 0.16); draw(); } else if (auto && ++rest > 30) go(seq[++turn % 5]); }, 50); }, stop() { clearInterval(id); } };
+    },
+    // first press wins, the others are locked for seven seconds, then two short buzzes
+    buzzer(el) {
+      const b = $$('.z-row button', el), say = $('.z-say', el), bar = $('.z-time i', el), NAME = ['Red', 'Yellow', 'Blue']; let ac, id, t = 0, won = -1, auto = true, idle = 0;
+      const buzz = (at, len) => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at; o.type = 'square'; o.frequency.value = 415; g.gain.setValueAtTime(0.05, s); g.gain.setValueAtTime(0, s + len); o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + len + 0.02); };
+      const show = () => { b.forEach((x, i) => { x.classList.toggle('won', i === won); x.classList.toggle('locked', won >= 0 && i !== won); x.setAttribute('aria-disabled', String(won >= 0)); }); bar.style.transform = `scaleX(${won < 0 ? 0 : t / 7})`; };
+      const hit = (i, loud) => { if (won >= 0) return; won = i; t = 7; idle = 0; say.textContent = `${NAME[i]} was first. The others are locked.`; if (loud) { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); buzz(0, 0.6); } show(); };
+      b.forEach((x, i) => x.addEventListener('click', () => { auto = false; hit(i, true); })); show();
+      return { start() { clearInterval(id); id = setInterval(() => { if (won >= 0) { t -= 0.1; if (t <= 0) { won = -1; idle = 0; say.textContent = 'Two short buzzes. Ready again.'; if (!auto) { buzz(0, 0.1); buzz(0.2, 0.1); } } show(); } else if (auto && !calm.matches && ++idle > 14) hit(Math.random() * 3 | 0, false); }, 100); }, stop() { clearInterval(id); } };
+    },
     resize(el) {
       const cv = $('.r-can', el), c = cv.getContext('2d'), inp = $('input', el), out = $('output', el), W = 1280, H = 720; cv.width = W; cv.height = H;
       const s = document.createElement('canvas'); s.width = W; s.height = H; const k = s.getContext('2d'), small = document.createElement('canvas'), q = small.getContext('2d');
@@ -141,6 +179,7 @@
   const stage = $('.stage'), slides = $$('.slide', stage), tabs = $$('.tabs button', stage), play = $('#play');
   const LEN = () => Music.on ? 20000 : 9000; // slower while music plays, so a theme gets some time
   let dirty = true;
+  const OWN = ['farcave', 'line-follower', 'liquid-dispenser', 'buzzer']; // scenes that keep running after a tap
   const live = slides.map(s => scenes[s.dataset.k](s));
   let at = -1, playing = !calm.matches, seen = true, clock = 0, last = 0;
   const show = (i, dir = 1, focus = false) => {
@@ -156,8 +195,8 @@
   tabs.forEach((t, i) => t.addEventListener('click', () => user(() => show(i, i < at ? -1 : 1)))); play.addEventListener('click', () => { clock = 0; setPlay(!playing); });
   $('.bar').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); user(() => show(at + d, d, true)); } });
   // once someone plays with a slide it is theirs: the slideshow stops and the scene stops moving by itself
-  slides.forEach((s, i) => s.addEventListener('pointerdown', e => { if (e.target.closest('button, input')) { setPlay(false); if (s.dataset.k !== 'farcave') live[i].stop(); } }));
-  slides.forEach((s, i) => s.addEventListener('keydown', e => { if (e.target.closest('button, input') && e.key !== 'Tab') { setPlay(false); if (s.dataset.k !== 'farcave') live[i].stop(); } }));
+  slides.forEach((s, i) => s.addEventListener('pointerdown', e => { if (e.target.closest('button, input')) { setPlay(false); if (!OWN.includes(s.dataset.k)) live[i].stop(); } }));
+  slides.forEach((s, i) => s.addEventListener('keydown', e => { if (e.target.closest('button, input') && e.key !== 'Tab') { setPlay(false); if (!OWN.includes(s.dataset.k)) live[i].stop(); } }));
   let sx = null, sy = 0; stage.addEventListener('pointerdown', e => { sx = e.target.closest('input, .bar') ? null : e.clientX; sy = e.clientY; });
   stage.addEventListener('pointerup', e => { if (sx === null) return; const d = e.clientX - sx; if (Math.abs(d) > 50 && Math.abs(d) > Math.abs(e.clientY - sy) * 1.4) user(() => show(at + (d < 0 ? 1 : -1), d < 0 ? 1 : -1)); sx = null; });
   stage.addEventListener('dragstart', e => e.preventDefault());
@@ -188,6 +227,7 @@
     phone: c => { c.roundRect(29, 6, 42, 88, 8); c.roundRect(36, 17, 28, 60, 2); c.moveTo(54, 85.5); c.arc(50, 85.5, 4, 0, 7); },
     pencil: c => { c.moveTo(10, 90); c.lineTo(17, 64); c.lineTo(36, 83); c.closePath(); c.moveTo(22, 59); c.lineTo(61, 20); c.lineTo(80, 39); c.lineTo(41, 78); c.closePath(); c.moveTo(66, 15); c.lineTo(74, 7); c.lineTo(93, 26); c.lineTo(85, 34); c.closePath(); },
     sun: c => { c.arc(50, 50, 20, 0, 7); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = Math.cos(a), y = Math.sin(a), p = (r, s) => [50 + x * r - y * s, 50 + y * r + x * s]; c.moveTo(...p(29, -4.5)); c.lineTo(...p(46, -4.5)); c.lineTo(...p(46, 4.5)); c.lineTo(...p(29, 4.5)); c.closePath(); } },
+    chip: c => { c.roundRect(27, 8, 46, 84, 5); c.moveTo(56.5, 17); c.arc(50, 17, 6.5, 0, 7); for (let i = 0; i < 5; i++) { c.rect(9, 17 + i * 15, 14, 7); c.rect(77, 17 + i * 15, 14, 7); } },
     pad: c => { c.moveTo(28, 26); c.lineTo(72, 26); c.bezierCurveTo(92, 26, 99, 58, 96, 74); c.bezierCurveTo(93, 86, 82, 84, 75, 74); c.lineTo(68, 64); c.lineTo(32, 64); c.lineTo(25, 74); c.bezierCurveTo(18, 84, 7, 86, 4, 74); c.bezierCurveTo(1, 58, 8, 26, 28, 26); c.closePath(); c.rect(26, 36, 6, 6); c.rect(20, 42, 18, 6); c.rect(26, 48, 6, 6); for (const [x, y] of [[64, 45], [72, 37], [72, 53], [80, 45]]) { c.moveTo(x + 3.6, y); c.arc(x, y, 3.6, 0, 7); } }
   };
   const spots = name => {

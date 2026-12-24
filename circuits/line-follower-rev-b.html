@@ -1,0 +1,3209 @@
+<!doctype html>
+<!--
+  Line Follower Rev B: 3D circuit model
+  Rev B: one shared 3.0 V reference, base resistors, and capacitors that steady the 6 V rail.
+
+  Made by Arglax. https://github.com/Arglax
+  Copyright (c) 2026 Arglax
+
+  In this file:
+    - Page styles, with light and dark colors
+    - Side panel: exploded view, net highlight, simulation, wire legend
+    - Scene, camera and lights
+    - Every part, built from simple shapes at real size
+    - Wires, drawn between named anchor points on the parts
+    - Highlighting, exploded view and the part inspector
+    - Simulation and the animation loop
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Line Follower Rev B: 3D circuit model</title>
+    <meta name="author" content="Arglax" />
+    <meta
+      name="description"
+      content="Rev B: one shared 3.0 V reference, base resistors, and capacitors that steady the 6 V rail."
+    />
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <style>
+      :root {
+        --bg: #eef2f7;
+        --panel-bg: rgba(255, 255, 255, 0.92);
+        --panel-solid: #ffffff;
+        --panel-border: rgba(15, 23, 42, 0.14);
+        --text: #0f172a;
+        --text-muted: #475569;
+        --accent: #0284c7;
+        --accent-soft: rgba(2, 132, 199, 0.12);
+        --accent-fg: #ffffff;
+        --surface: #f8fafc;
+        --surface-hover: #e2e8f0;
+        --ok: #15803d;
+        --ok-bg: rgba(21, 128, 61, 0.14);
+        --danger: #dc2626;
+        --danger-bg: rgba(220, 38, 38, 0.16);
+        --warn: #b45309;
+        --warn-bg: rgba(245, 158, 11, 0.16);
+        --shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+        --radius: 10px;
+        --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1120;
+          --panel-bg: rgba(15, 23, 42, 0.9);
+          --panel-solid: #0f172a;
+          --panel-border: rgba(148, 163, 184, 0.22);
+          --text: #f1f5f9;
+          --text-muted: #94a3b8;
+          --accent: #38bdf8;
+          --accent-soft: rgba(56, 189, 248, 0.16);
+          --accent-fg: #082f49;
+          --surface: #1e293b;
+          --surface-hover: #334155;
+          --ok: #4ade80;
+          --ok-bg: rgba(74, 222, 128, 0.16);
+          --danger: #f87171;
+          --danger-bg: rgba(248, 113, 113, 0.2);
+          --warn: #fbbf24;
+          --warn-bg: rgba(251, 191, 36, 0.16);
+          --shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        line-height: 1.4;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #viewport {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      #viewport:active {
+        cursor: grabbing;
+      }
+
+      .panel {
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+
+      #topBar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        max-width: calc(100vw - 20px);
+      }
+
+      #topBar h1 {
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #topBar .subtitle {
+        font-size: 11px;
+        color: var(--text-muted);
+        display: block;
+      }
+
+      .icon-btn {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--panel-border);
+        border-radius: 7px;
+        padding: 5px 9px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .icon-btn:hover {
+        background: var(--surface-hover);
+      }
+
+      #controls {
+        position: fixed;
+        top: 64px;
+        left: 10px;
+        bottom: 10px;
+        width: 312px;
+        max-width: calc(100vw - 20px);
+        z-index: 25;
+        overflow-y: auto;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition:
+          transform 0.22s ease,
+          opacity 0.22s ease;
+      }
+
+      #controls.collapsed {
+        transform: translateX(calc(-100% - 20px));
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .section {
+        border-top: 1px solid var(--panel-border);
+        padding-top: 10px;
+      }
+      .section:first-child {
+        border-top: none;
+        padding-top: 0;
+      }
+
+      .section-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      input[type='range'] {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      select {
+        width: 100%;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--panel-border);
+        border-radius: 7px;
+        padding: 6px 8px;
+        font-family: var(--font-sans);
+        font-size: 12px;
+      }
+
+      .btn {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--panel-border);
+        border-radius: 7px;
+        padding: 6px 10px;
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          transform 0.08s ease,
+          background 0.15s ease,
+          border-color 0.15s ease;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--surface-hover);
+      }
+      .btn:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: var(--accent-fg);
+        border-color: transparent;
+      }
+      .btn-primary:hover:not(:disabled) {
+        filter: brightness(1.08);
+        background: var(--accent);
+      }
+      .btn-active {
+        background: var(--ok);
+        color: #ffffff;
+        border-color: transparent;
+      }
+      .btn-active:hover:not(:disabled) {
+        background: var(--ok);
+        filter: brightness(1.06);
+      }
+      .btn-danger {
+        background: var(--danger-bg);
+        color: var(--danger);
+        border-color: rgba(220, 38, 38, 0.35);
+      }
+      .btn-danger.armed {
+        background: var(--danger);
+        color: #ffffff;
+        border-color: transparent;
+      }
+
+      .sim-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 8px;
+      }
+
+      .readout-box {
+        background: var(--surface);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 10px;
+        margin-top: 6px;
+      }
+      .readout-label {
+        color: var(--text-muted);
+        font-size: 10px;
+        font-family: var(--font-sans);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .readout-val {
+        font-weight: 700;
+        font-size: 13px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+        align-items: center;
+      }
+
+      .chip {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 3px 7px;
+        border-radius: 999px;
+        border: 1px solid var(--panel-border);
+        background: var(--surface);
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .chip.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+        border-color: rgba(21, 128, 61, 0.35);
+      }
+      .chip.alarm {
+        background: var(--danger);
+        color: #ffffff;
+        border-color: transparent;
+        animation: pulseAlarm 0.7s infinite alternate;
+      }
+      .chip.buzzer-pulse {
+        background: var(--warn-bg);
+        color: var(--warn);
+        border-color: rgba(245, 158, 11, 0.5);
+        animation: pulseBuzzer 0.45s infinite alternate;
+      }
+
+      @keyframes pulseAlarm {
+        from {
+          opacity: 1;
+          transform: scale(1);
+        }
+        to {
+          opacity: 0.72;
+          transform: scale(1.04);
+        }
+      }
+      @keyframes pulseBuzzer {
+        from {
+          transform: scale(1);
+          box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5);
+        }
+        to {
+          transform: scale(1.06);
+          box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.35);
+        }
+      }
+
+      .check-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+      .check-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .check-item input {
+        accent-color: var(--accent);
+        width: 14px;
+        height: 14px;
+        cursor: pointer;
+      }
+
+      .net-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 6px;
+      }
+      .net-pill {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        padding: 3px 6px;
+        border-radius: 5px;
+        border: 1px solid var(--panel-border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .net-pill.active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        font-weight: 700;
+      }
+      .swatch {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        display: inline-block;
+        border: 1px solid rgba(100, 116, 139, 0.65);
+        flex-shrink: 0;
+      }
+
+      .legend-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      .legend-table td {
+        padding: 3px 4px;
+        border-bottom: 1px solid var(--panel-border);
+        vertical-align: middle;
+      }
+      .legend-table tr:last-child td {
+        border-bottom: none;
+      }
+      .wire-bar {
+        width: 24px;
+        height: 5px;
+        border-radius: 2px;
+        display: inline-block;
+        vertical-align: middle;
+        border: 1px solid rgba(100, 116, 139, 0.5);
+      }
+
+      .safety-note {
+        margin-top: 8px;
+        padding: 8px 9px;
+        border-radius: 7px;
+        background: var(--danger-bg);
+        border: 1px solid rgba(220, 38, 38, 0.35);
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--text);
+      }
+      .safety-note strong {
+        color: var(--danger);
+      }
+
+      #inspector {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        width: 320px;
+        max-width: calc(100vw - 20px);
+        max-height: calc(100vh - 20px);
+        z-index: 30;
+        overflow-y: auto;
+        padding: 13px;
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #inspector.open {
+        display: flex;
+      }
+      #inspector h2 {
+        font-size: 15px;
+        font-weight: 700;
+        padding-right: 26px;
+      }
+      #inspector .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        border: 1px solid var(--panel-border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      #inspector .role-text {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .spec-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11.5px;
+      }
+      .spec-list li {
+        padding: 4px 7px;
+        border-radius: 6px;
+        background: var(--surface);
+        border: 1px solid var(--panel-border);
+      }
+      .net-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      .net-table th,
+      .net-table td {
+        text-align: left;
+        padding: 5px 5px;
+        border-bottom: 1px solid var(--panel-border);
+      }
+      .net-table tr.clickable:hover {
+        background: var(--accent-soft);
+        cursor: pointer;
+      }
+
+      #tooltip {
+        position: fixed;
+        z-index: 40;
+        pointer-events: none;
+        padding: 7px 10px;
+        max-width: 240px;
+        display: none;
+        font-size: 11.5px;
+      }
+      #tooltip .tt-name {
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+      #tooltip .tt-role {
+        color: var(--text-muted);
+        font-size: 11px;
+      }
+
+      #hintBar {
+        position: fixed;
+        bottom: 10px;
+        right: 10px;
+        z-index: 20;
+        padding: 6px 10px;
+        font-size: 11px;
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      @media (max-width: 720px) {
+        #controls {
+          width: calc(100vw - 20px);
+          max-height: 62vh;
+          top: 60px;
+          bottom: auto;
+        }
+        #inspector {
+          top: auto;
+          bottom: 10px;
+          right: 10px;
+          left: 10px;
+          width: auto;
+          max-height: 48vh;
+        }
+        #hintBar {
+          display: none;
+        }
+      }
+      #topBar > div {
+        min-width: 0;
+      }
+      @media (max-width: 600px) {
+        #topBar .subtitle {
+          display: none;
+        }
+        #topBar .icon-btn {
+          padding: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewport"></div>
+
+    <div id="topBar" class="panel">
+      <a class="icon-btn" href="./" style="text-decoration: none" aria-label="Back to all circuits">Back</a>
+      <button id="toggleDrawerBtn" class="icon-btn" type="button" aria-label="Toggle controls">
+        Controls
+      </button>
+      <div>
+        <h1>Analog Line-Follower Robot — Rev B Layout</h1>
+        <span class="subtitle"
+          >Signals and Systems · shared 3.0 V reference · 120 Ω base resistors · decoupled 6 V rail · no
+          microcontroller</span
+        >
+      </div>
+      <button id="resetViewBtn" class="icon-btn" type="button">Reset View</button>
+    </div>
+
+    <aside id="controls" class="panel" aria-label="Circuit controls">
+      <div class="section">
+        <div class="section-title">
+          <span>Exploded View</span>
+          <span id="explodeVal" style="font-family: var(--font-mono); color: var(--text)">0%</span>
+        </div>
+        <input
+          id="explodeSlider"
+          type="range"
+          min="0"
+          max="100"
+          step="0.5"
+          value="0"
+          aria-label="Explode percentage"
+        />
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>Net Highlight</span>
+          <button id="clearNetBtn" class="btn" type="button" style="padding: 2px 6px; font-size: 10.5px">
+            All
+          </button>
+        </div>
+        <select id="netSelect" aria-label="Select net to highlight">
+          <option value="">Show all nets</option>
+        </select>
+        <div id="netPills" class="net-pills"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>Simulation</span>
+          <label class="check-item" style="font-size: 11px; text-transform: none; letter-spacing: 0">
+            <input id="chkRolling" type="checkbox" checked />
+            <span>Rolling (closed loop)</span>
+          </label>
+        </div>
+
+        <table class="net-table" id="readoutTable" style="font-family: var(--font-mono)">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Left</th>
+              <th>Right</th>
+            </tr>
+          </thead>
+          <tbody id="readoutBody"></tbody>
+        </table>
+
+        <div class="chips">
+          <span id="powerChip" class="chip">6 V OFF</span>
+          <span id="actionChip" class="chip">STOPPED</span>
+          <span id="poseChip" class="chip">offset 0.0 mm · 0.0°</span>
+        </div>
+
+        <div class="sim-grid">
+          <button
+            id="simPowerBtn"
+            class="btn btn-primary"
+            type="button"
+            title="Connect / disconnect the 6 V battery plug"
+          >
+            Power ON
+          </button>
+          <button id="simNudgeLBtn" class="btn" type="button" title="Push the robot 12 mm toward its left">
+            ◀ Nudge L
+          </button>
+          <button id="simNudgeRBtn" class="btn" type="button" title="Push the robot 12 mm toward its right">
+            Nudge R ▶
+          </button>
+        </div>
+
+        <div class="row" style="margin-top: 6px">
+          <select id="trackSelect" aria-label="Track geometry" style="flex: 1.4">
+            <option value="straight">Straight line (1.5 m test)</option>
+            <option value="oval">Oval loop (≈3.5 m perimeter)</option>
+            <option value="scurve">S-curve</option>
+          </select>
+          <button id="simResetBtn" class="btn" type="button" style="flex: 0.8">Re-center</button>
+        </div>
+
+        <div class="section-title" style="margin: 10px 0 2px">
+          <span>Robot offset from line</span>
+          <span id="offsetVal" style="font-family: var(--font-mono); color: var(--text)">0 mm</span>
+        </div>
+        <input
+          id="offsetSlider"
+          type="range"
+          min="-70"
+          max="70"
+          step="0.5"
+          value="0"
+          aria-label="Robot lateral offset"
+        />
+        <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 5px">
+          Untick <em>Rolling</em> to hold the robot still and drag the offset by hand. Each sensor drives the
+          motor on its own side: white floor → IR OUT LOW (&lt; 3 V ref) → op-amp HIGH → transistor ON; black
+          tape → IR OUT HIGH → motor OFF, so the robot pivots back toward the line.
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>Visibility &amp; Display</span></div>
+        <div class="check-list">
+          <label class="check-item"
+            ><input id="chkLabels" type="checkbox" checked /><span>Show labels</span></label
+          >
+          <label class="check-item"
+            ><input id="chkWires" type="checkbox" checked /><span>Show wires</span></label
+          >
+          <label class="check-item"
+            ><input id="chkNetNames" type="checkbox" /><span>Show net names</span></label
+          >
+          <label class="check-item"
+            ><input id="chkWireframe" type="checkbox" /><span>Wireframe mode</span></label
+          >
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>Wire Legend</span></div>
+        <table class="legend-table">
+          <tr>
+            <td><span class="wire-bar" style="background: #dc2626"></span></td>
+            <td><strong>Red</strong></td>
+            <td>+6 V (battery, rails, LM324 pin 4, motor +, right sensor VCC)</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #1e293b"></span></td>
+            <td><strong>Black</strong></td>
+            <td>GND (rails, LM324 pin 11, emitters) and motor (−) leads</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #16a34a"></span></td>
+            <td><strong>Green</strong></td>
+            <td>Left sensor VCC</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #2563eb"></span></td>
+            <td><strong>Blue</strong></td>
+            <td>Left sensor GND</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #eab308"></span></td>
+            <td><strong>Yellow</strong></td>
+            <td>Left sensor OUT → LM324 pin 2 (IN1−)</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #f97316"></span></td>
+            <td><strong>Orange</strong></td>
+            <td>Right sensor OUT → LM324 pin 6 (IN2−)</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #8b8178"></span></td>
+            <td><strong>Grey</strong></td>
+            <td>Right sensor GND · unused op-amp OUT–IN− bridges</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #f8fafc"></span></td>
+            <td><strong>White</strong></td>
+            <td>3.0 V reference → LM324 pins 3 and 5</td>
+          </tr>
+        </table>
+        <div class="safety-note">
+          <strong>Changed from the prototype:</strong> one 10 kΩ / 10 kΩ divider (3.0 V) feeds both
+          comparators; R3 and R4 (120 Ω) sit between the op-amp outputs and the bases; C1 470 µF and C2 0.1 µF
+          decouple the rail; the two unused op-amps are parked. <br /><strong>Check on your parts:</strong>
+          E13003 pin order (B-C-E assumed), IR module pin order (OUT-GND-VCC assumed), and whether your
+          breadboard's power rails are split in the middle (bridge them if so). Sensors must sit 56–60 mm
+          apart, just outside the 50.8 mm tape.
+        </div>
+      </div>
+    </aside>
+
+    <aside id="inspector" class="panel" aria-label="Component inspector">
+      <button id="closeInspectorBtn" class="close-btn" type="button" aria-label="Close inspector">×</button>
+      <h2 id="inspTitle">Component</h2>
+      <p id="inspRole" class="role-text"></p>
+      <div>
+        <div class="section-title" style="margin-bottom: 5px">Specifications</div>
+        <ul id="inspSpecs" class="spec-list"></ul>
+      </div>
+      <div>
+        <div class="section-title" style="margin-bottom: 5px">Connected Nets (click to highlight)</div>
+        <table class="net-table">
+          <thead>
+            <tr>
+              <th>Net</th>
+              <th>Connection</th>
+            </tr>
+          </thead>
+          <tbody id="inspNets"></tbody>
+        </table>
+      </div>
+    </aside>
+
+    <div id="tooltip" class="panel">
+      <div id="ttName" class="tt-name"></div>
+      <div id="ttRole" class="tt-role"></div>
+    </div>
+
+    <div id="hintBar" class="panel">
+      Drag to orbit · Right-drag to pan · Scroll / pinch to zoom · Click any part to inspect
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        if (typeof THREE === 'undefined') {
+          document.body.innerHTML =
+            '<div style="padding:24px;font-family:sans-serif;">Three.js failed to load from jsDelivr CDN. Please check network access and reload.</div>';
+          return;
+        }
+
+        /* Orbit controls: drag to turn, right-drag to pan, scroll or pinch to zoom */
+        if (typeof THREE.OrbitControls !== 'function') {
+          THREE.OrbitControls = function FallbackOrbitControls(camera, domElement) {
+            this.object = camera;
+            this.domElement = domElement;
+            this.target = new THREE.Vector3();
+            this.enableDamping = true;
+            this.dampingFactor = 0.08;
+            this.minDistance = 80;
+            this.maxDistance = 1200;
+            this.minPolarAngle = 0.08;
+            this.maxPolarAngle = Math.PI * 0.49;
+
+            const spherical = new THREE.Spherical();
+            const sphericalDelta = new THREE.Spherical();
+            const panOffset = new THREE.Vector3();
+            const offset = new THREE.Vector3();
+            let scale = 1;
+
+            const pointers = new Map();
+            let prevMid = null;
+            let prevDist = null;
+            let mode = 'none';
+
+            const rotateLeft = (angle) => {
+              sphericalDelta.theta -= angle;
+            };
+            const rotateUp = (angle) => {
+              sphericalDelta.phi -= angle;
+            };
+            const pan = (dx, dy) => {
+              const el = domElement;
+              const dist = camera.position.distanceTo(this.target);
+              const fovRad = (camera.fov * Math.PI) / 180;
+              const targetHeight = 2 * Math.tan(fovRad / 2) * dist;
+              const factor = targetHeight / Math.max(1, el.clientHeight);
+              const vX = new THREE.Vector3()
+                .setFromMatrixColumn(camera.matrix, 0)
+                .multiplyScalar(-dx * factor);
+              const vY = new THREE.Vector3()
+                .setFromMatrixColumn(camera.matrix, 1)
+                .multiplyScalar(dy * factor);
+              panOffset.add(vX).add(vY);
+            };
+
+            const onPointerDown = (e) => {
+              pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
+              if (pointers.size === 1) {
+                mode = e.button === 2 || e.button === 1 || e.shiftKey ? 'pan' : 'orbit';
+                prevMid = { x: e.clientX, y: e.clientY };
+              } else if (pointers.size === 2) {
+                mode = 'pinch';
+                const pts = Array.from(pointers.values());
+                prevMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+                prevDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+              }
+            };
+
+            const onPointerMove = (e) => {
+              if (!pointers.has(e.pointerId)) return;
+              pointers.set(e.pointerId, {
+                x: e.clientX,
+                y: e.clientY,
+                button: pointers.get(e.pointerId).button,
+              });
+              if (pointers.size === 1 && prevMid) {
+                const dx = e.clientX - prevMid.x;
+                const dy = e.clientY - prevMid.y;
+                if (mode === 'orbit') {
+                  rotateLeft((2 * Math.PI * dx) / Math.max(1, domElement.clientHeight));
+                  rotateUp((2 * Math.PI * dy) / Math.max(1, domElement.clientHeight));
+                } else if (mode === 'pan') {
+                  pan(dx, dy);
+                }
+                prevMid = { x: e.clientX, y: e.clientY };
+              } else if (pointers.size === 2) {
+                const pts = Array.from(pointers.values());
+                const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                if (prevMid) pan(mid.x - prevMid.x, mid.y - prevMid.y);
+                if (prevDist && dist > 1) scale *= prevDist / dist;
+                prevMid = mid;
+                prevDist = dist;
+              }
+            };
+
+            const onPointerUp = (e) => {
+              pointers.delete(e.pointerId);
+              if (pointers.size === 1) {
+                const pt = Array.from(pointers.values())[0];
+                prevMid = { x: pt.x, y: pt.y };
+                mode = 'orbit';
+                prevDist = null;
+              } else {
+                prevMid = null;
+                prevDist = null;
+                mode = 'none';
+              }
+            };
+
+            const onWheel = (e) => {
+              e.preventDefault();
+              scale *= e.deltaY > 0 ? 1.09 : 0.917;
+            };
+
+            const onContextMenu = (e) => e.preventDefault();
+
+            domElement.addEventListener('pointerdown', onPointerDown);
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
+            domElement.addEventListener('wheel', onWheel, { passive: false });
+            domElement.addEventListener('contextmenu', onContextMenu);
+
+            this.update = () => {
+              offset.copy(camera.position).sub(this.target);
+              spherical.setFromVector3(offset);
+              const damp = this.enableDamping ? this.dampingFactor : 1;
+              spherical.theta += sphericalDelta.theta * damp;
+              spherical.phi += sphericalDelta.phi * damp;
+              spherical.phi = Math.max(this.minPolarAngle, Math.min(this.maxPolarAngle, spherical.phi));
+              spherical.radius = Math.max(
+                this.minDistance,
+                Math.min(
+                  this.maxDistance,
+                  spherical.radius * (1 + (scale - 1) * (this.enableDamping ? 0.35 : 1)),
+                ),
+              );
+              this.target.addScaledVector(panOffset, damp);
+              offset.setFromSpherical(spherical);
+              camera.position.copy(this.target).add(offset);
+              camera.lookAt(this.target);
+              if (this.enableDamping) {
+                sphericalDelta.theta *= 1 - damp;
+                sphericalDelta.phi *= 1 - damp;
+                panOffset.multiplyScalar(1 - damp);
+                scale = 1 + (scale - 1) * 0.65;
+              } else {
+                sphericalDelta.set(0, 0, 0);
+                panOffset.set(0, 0, 0);
+                scale = 1;
+              }
+            };
+          };
+        }
+
+        /* ================================================================
+         1. SCENE, CAMERA, RENDERER, LIGHTING & THEME
+         ================================================================ */
+        const container = document.getElementById('viewport');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 3000);
+        const DEFAULT_CAM_POS = new THREE.Vector3(-175, 215, 300);
+        const DEFAULT_TARGET = new THREE.Vector3(0, 46, 0);
+        camera.position.copy(DEFAULT_CAM_POS);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 85;
+        controls.maxDistance = 1100;
+        controls.maxPolarAngle = Math.PI * 0.49;
+        controls.target.copy(DEFAULT_TARGET);
+        controls.update();
+
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+        dirLight.position.set(180, 320, 210);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.set(2048, 2048);
+        dirLight.shadow.camera.left = -360;
+        dirLight.shadow.camera.right = 260;
+        dirLight.shadow.camera.top = 240;
+        dirLight.shadow.camera.bottom = -240;
+        dirLight.shadow.camera.near = 60;
+        dirLight.shadow.camera.far = 900;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+        fillLight.position.set(-220, 140, -180);
+        scene.add(fillLight);
+
+        let gridHelper = null;
+        const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+
+        // Matches the scene colors to light or dark mode.
+        function applyTheme() {
+          const isDark = darkMedia.matches;
+          scene.background = new THREE.Color(isDark ? 0x0b1120 : 0xeef2f7);
+          if (gridHelper) scene.remove(gridHelper);
+          gridHelper = new THREE.GridHelper(
+            900,
+            45,
+            isDark ? 0x334155 : 0x94a3b8,
+            isDark ? 0x1e293b : 0xcbd5e1,
+          );
+          gridHelper.position.y = -1.6;
+          scene.add(gridHelper);
+        }
+        applyTheme();
+        if (darkMedia.addEventListener) darkMedia.addEventListener('change', applyTheme);
+
+        /* ================================================================
+         2. REGISTRIES & PROCEDURAL HELPERS
+         ================================================================ */
+        const components = new Map();
+        const anchors = new Map();
+        const allMeshMaterials = new Set();
+        const componentLabels = [];
+        const pinLabels = [];
+        const netNameLabels = [];
+        const interactiveMeshes = [];
+
+        // Makes a material and remembers it, so wireframe and highlight can change it later.
+        function makeMat(opts) {
+          const mat = new THREE.MeshStandardMaterial(opts);
+          allMeshMaterials.add(mat);
+          return mat;
+        }
+
+        // Adds a part to the list of things that can be clicked, moved and described.
+        function registerComponent(cfg) {
+          const group = new THREE.Group();
+          group.position.copy(cfg.basePos);
+          if (cfg.rotY) group.rotation.y = cfg.rotY;
+          scene.add(group);
+          const rec = {
+            id: cfg.id,
+            name: cfg.name,
+            role: cfg.role,
+            specs: cfg.specs || [],
+            nets: cfg.nets || [],
+            group,
+            basePos: cfg.basePos.clone(),
+            explodeOffset: cfg.explodeOffset.clone(),
+            meshes: [],
+            labels: [],
+          };
+          components.set(cfg.id, rec);
+          return rec;
+        }
+
+        // Adds a shape to a part, so it moves and highlights with it.
+        function addMeshToComponent(comp, mesh, parentObj) {
+          mesh.castShadow = !mesh.material.transparent;
+          mesh.receiveShadow = true;
+          mesh.userData.componentId = comp.id;
+          (parentObj || comp.group).add(mesh);
+          comp.meshes.push(mesh);
+          interactiveMeshes.push(mesh);
+          return mesh;
+        }
+
+        // Gives a pin a name, so wires can attach to it.
+        function registerAnchor(id, comp, localPos, exitDir, parentObj) {
+          const obj = new THREE.Object3D();
+          obj.name = id;
+          obj.position.copy(localPos);
+          (parentObj || comp.group).add(obj);
+          anchors.set(id, {
+            id,
+            obj,
+            componentId: comp.id,
+            exitDir: exitDir.clone().normalize(),
+          });
+          return obj;
+        }
+
+        // Draws text on a small canvas and turns it into a label that faces the camera.
+        function createLabelSprite(text, options = {}) {
+          const {
+            fontSize = 26,
+            bg = 'rgba(15, 23, 42, 0.88)',
+            border = 'rgba(148, 163, 184, 0.75)',
+            color = '#f8fafc',
+            scaleFactor = 0.17,
+            padX = 14,
+            padY = 8,
+          } = options;
+
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          const font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+          ctx.font = font;
+          const textW = Math.ceil(ctx.measureText(text).width);
+          const w = textW + padX * 2;
+          const h = fontSize + padY * 2;
+          const dpr = 2;
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.scale(dpr, dpr);
+
+          const r = Math.min(9, h * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(r, 1);
+          ctx.lineTo(w - r, 1);
+          ctx.quadraticCurveTo(w - 1, 1, w - 1, r);
+          ctx.lineTo(w - 1, h - r);
+          ctx.quadraticCurveTo(w - 1, h - 1, w - r, h - 1);
+          ctx.lineTo(r, h - 1);
+          ctx.quadraticCurveTo(1, h - 1, 1, h - r);
+          ctx.lineTo(1, r);
+          ctx.quadraticCurveTo(1, 1, r, 1);
+          ctx.closePath();
+
+          ctx.fillStyle = bg;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = border;
+          ctx.stroke();
+
+          ctx.font = font;
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, w / 2, h / 2 + 1);
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+
+          const mat = new THREE.SpriteMaterial({
+            map: tex,
+            transparent: true,
+            depthTest: true,
+            depthWrite: false,
+          });
+          const sprite = new THREE.Sprite(mat);
+          sprite.scale.set(w * scaleFactor, h * scaleFactor, 1);
+          sprite.renderOrder = 12;
+          return sprite;
+        }
+
+        // Name tag that floats above a part.
+        function addCompLabel(comp, text, localPos, opts = {}, parentObj) {
+          const sp = createLabelSprite(text, {
+            fontSize: 28,
+            scaleFactor: 0.165,
+            ...opts,
+          });
+          sp.position.copy(localPos);
+          (parentObj || comp.group).add(sp);
+          comp.labels.push(sp);
+          componentLabels.push(sp);
+          return sp;
+        }
+
+        // Small tag for a single pin.
+        function addPinLabel(comp, text, localPos, opts = {}, parentObj) {
+          const sp = createLabelSprite(text, {
+            fontSize: 22,
+            padX: 9,
+            padY: 5,
+            scaleFactor: 0.105,
+            bg: 'rgba(15, 23, 42, 0.92)',
+            border: 'rgba(226, 232, 240, 0.8)',
+            ...opts,
+          });
+          sp.position.copy(localPos);
+          (parentObj || comp.group).add(sp);
+          comp.labels.push(sp);
+          pinLabels.push(sp);
+          return sp;
+        }
+
+        /* ================================================================
+         3. PROCEDURAL COMPONENT MODELS (1 unit = 1 mm)
+         Robot faces +Z. Robot's LEFT is +X, RIGHT is -X.
+         ================================================================ */
+        const UP = new THREE.Vector3(0, 1, 0);
+        const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+        const WHEEL_R = 32.5;
+        const AXLE_Y = WHEEL_R;
+        const AXLE_Z = 45;
+        const WHEEL_X = 80; /* wheel centre from robot centreline */
+        const BOX_FLOOR = 47; /* inside floor of the chassis tray */
+        const SENSOR_X = 28; /* sensors straddle the 50.8 mm tape */
+        const SENSOR_Z = 83;
+
+        const BB_POS = V3(32, BOX_FLOOR, -7);
+        const BB_ROT = Math.PI / 2; /* board long axis runs front-to-back; column 1 at the front */
+        const BB_H = 9;
+        const ROWZ = {
+          'T+': -21.59,
+          'T-': -19.05,
+          A: -13.97,
+          B: -11.43,
+          C: -8.89,
+          D: -6.35,
+          E: -3.81,
+          F: 3.81,
+          G: 6.35,
+          H: 8.89,
+          I: 11.43,
+          J: 13.97,
+          'B+': 19.05,
+          'B-': 21.59,
+        };
+        const colX = (c) => (c - 32) * 2.54;
+        const holeLocal = (col, row) => V3(colX(col), BB_H, ROWZ[row]);
+        const railHasHole = (c) => c >= 3 && c <= 61 && (c - 3) % 6 !== 5;
+
+        const silverMat = makeMat({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.88 });
+        const blackPlasticMat = makeMat({ color: 0x111113, roughness: 0.55, metalness: 0.1 });
+
+        /* 3.1 TRACK: light floor + 2-inch black tape */
+        const trackComp = registerComponent({
+          id: 'track',
+          name: 'Test Track (Black Tape on Light Floor)',
+          role: 'Line the robot follows: black masking tape, darker than the surrounding floor',
+          specs: [
+            'Tape width: 2 in (50.8 mm); closed smooth curve, perimeter ≈ 3–4 m',
+            'First test: straight line about 1–1.5 m long',
+            'Black tape absorbs IR (no reflection); the light floor reflects it',
+          ],
+          nets: [],
+          basePos: V3(0, 0, 0),
+          explodeOffset: V3(0, -46, 0),
+        });
+        const trackGroup = new THREE.Group();
+        trackComp.group.add(trackGroup);
+        let floorTex = null;
+        {
+          const c = document.createElement('canvas');
+          c.width = 256;
+          c.height = 256;
+          const x = c.getContext('2d');
+          x.fillStyle = '#e9e6df';
+          x.fillRect(0, 0, 256, 256);
+          let seed = 7;
+          const rnd = () => {
+            seed = (seed * 16807) % 2147483647;
+            return seed / 2147483647;
+          };
+          for (let i = 0; i < 70; i++) {
+            x.fillStyle = `rgba(120,115,105,${0.03 + rnd() * 0.06})`;
+            x.beginPath();
+            x.ellipse(rnd() * 256, rnd() * 256, 6 + rnd() * 28, 2 + rnd() * 6, rnd() * 3.14, 0, 6.283);
+            x.fill();
+          }
+          x.strokeStyle = '#b3aea2';
+          x.lineWidth = 3;
+          x.strokeRect(0, 0, 256, 256);
+          floorTex = new THREE.CanvasTexture(c);
+          floorTex.wrapS = THREE.RepeatWrapping;
+          floorTex.wrapT = THREE.RepeatWrapping;
+          floorTex.repeat.set(7, 7);
+
+          const floorTop = makeMat({ map: floorTex, roughness: 0.4, metalness: 0.04 });
+          const floorSide = makeMat({ color: 0xcfcbc0, roughness: 0.7 });
+          const floor = new THREE.Mesh(new THREE.BoxGeometry(1400, 1, 1400), [
+            floorSide,
+            floorSide,
+            floorTop,
+            floorSide,
+            floorSide,
+            floorSide,
+          ]);
+          floor.position.set(0, -0.5, 0);
+          addMeshToComponent(trackComp, floor, trackGroup);
+          floor.castShadow = false;
+
+          const tape = new THREE.Mesh(
+            new THREE.BoxGeometry(50.8, 0.3, 1400),
+            makeMat({ color: 0x17171a, roughness: 0.9 }),
+          );
+          tape.position.set(0, 0.15, 0);
+          addMeshToComponent(trackComp, tape, trackGroup);
+          tape.castShadow = false;
+
+          addCompLabel(trackComp, 'Black tape line (2 in / 50.8 mm)', V3(0, 7, 215), { scaleFactor: 0.14 });
+        }
+
+        /* 3.2 CHASSIS TRAY */
+        const chassisComp = registerComponent({
+          id: 'chassis',
+          name: 'Chassis Tray (Black Board Box)',
+          role: 'Open-top tray carrying the battery pack and breadboard above the two geared motors',
+          specs: [
+            'Model size: 126 × 180 mm tray, 35 mm walls, 3 mm board',
+            'Two-wheel drive at the front, ball caster at the rear',
+            'IR modules fixed to the outside of the front wall, pointing down',
+          ],
+          nets: [],
+          basePos: V3(0, 0, 0),
+          explodeOffset: V3(0, 26, 0),
+        });
+        {
+          const m = makeMat({ color: 0x0d0d10, roughness: 0.8, metalness: 0.05 });
+          const parts = [
+            [126, 3, 180, 0, 45.5, -10],
+            [126, 35, 3, 0, 64.5, 78.5],
+            [126, 35, 3, 0, 64.5, -98.5],
+            [3, 35, 174, 61.5, 64.5, -10],
+            [3, 35, 174, -61.5, 64.5, -10],
+          ];
+          parts.forEach(([w, h, d, x, y, z]) => {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+            mesh.position.set(x, y, z);
+            addMeshToComponent(chassisComp, mesh);
+          });
+          addCompLabel(chassisComp, 'Chassis tray', V3(-52, 92, -98), { scaleFactor: 0.14 });
+        }
+
+        /* 3.3 GEARED DC MOTORS + WHEELS (TT type, 6 V) */
+        const wheels = {};
+        // One geared motor with its wheel.
+        function buildMotor(cfg) {
+          const sx = cfg.sx;
+          const comp = registerComponent({
+            id: cfg.id,
+            name: `${cfg.side} Geared Motor + Wheel`,
+            role: `6 V geared DC motor driving the ${cfg.side.toLowerCase()} wheel; switched by ${cfg.q} on its low side`,
+            specs: [
+              '6 V TT gear motor, armature resistance ≈ 5–7 Ω',
+              '65 mm rubber wheel on the gearbox output shaft',
+              `Motor (+) → +6 V rail; motor (−) → ${cfg.q} collector`,
+              `Flyback diode ${cfg.d} sits across the motor on the breadboard`,
+            ],
+            nets: [
+              { net: '+6V', desc: 'Motor (+) lead → breadboard +6 V rail (red)' },
+              { net: cfg.net, desc: `Motor (−) lead → ${cfg.q} collector column (black)` },
+            ],
+            basePos: V3(sx * 53, AXLE_Y, AXLE_Z),
+            explodeOffset: V3(sx * 58, -4, 26),
+          });
+          const yellow = makeMat({ color: 0xf2c200, roughness: 0.5, metalness: 0.05 });
+          const can = makeMat({ color: 0xb8c0cc, roughness: 0.3, metalness: 0.8 });
+
+          const gearbox = new THREE.Mesh(new THREE.BoxGeometry(18.8, 22.5, 37), yellow);
+          gearbox.position.set(0, 0, -7.5);
+          addMeshToComponent(comp, gearbox);
+          const motorCan = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 25, 24), can);
+          motorCan.rotation.x = Math.PI / 2;
+          motorCan.position.set(0, 0, -38.5);
+          addMeshToComponent(comp, motorCan);
+          const endCap = new THREE.Mesh(
+            new THREE.CylinderGeometry(9.2, 9.2, 3, 24),
+            makeMat({ color: 0xf1f5f9, roughness: 0.6 }),
+          );
+          endCap.rotation.x = Math.PI / 2;
+          endCap.position.set(0, 0, -52.5);
+          addMeshToComponent(comp, endCap);
+          const strap = new THREE.Mesh(
+            new THREE.BoxGeometry(20.4, 4, 23),
+            makeMat({ color: 0xe9d98a, roughness: 0.5, transparent: true, opacity: 0.7 }),
+          );
+          strap.position.set(0, 0, -37);
+          addMeshToComponent(comp, strap);
+
+          const shaft = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.7, 2.7, 20, 14),
+            makeMat({ color: 0xfafafa, roughness: 0.5 }),
+          );
+          shaft.rotation.z = Math.PI / 2;
+          shaft.position.set(sx * 17, 0, 0);
+          addMeshToComponent(comp, shaft);
+
+          const wheel = new THREE.Group();
+          wheel.position.set(sx * 27, 0, 0);
+          comp.group.add(wheel);
+          const tire = new THREE.Mesh(
+            new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 26, 40),
+            makeMat({ color: 0x141416, roughness: 0.95 }),
+          );
+          tire.rotation.z = Math.PI / 2;
+          addMeshToComponent(comp, tire, wheel);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(24.5, 24.5, 26.6, 32), yellow);
+          rim.rotation.z = Math.PI / 2;
+          addMeshToComponent(comp, rim, wheel);
+          const spokeMat = makeMat({ color: 0x8a6d00, roughness: 0.6 });
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5;
+            const cut = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 27.2, 14), spokeMat);
+            cut.rotation.z = Math.PI / 2;
+            cut.position.set(0, Math.cos(a) * 14.5, Math.sin(a) * 14.5);
+            addMeshToComponent(comp, cut, wheel);
+          }
+          for (let i = 0; i < 18; i++) {
+            const a = (i * Math.PI * 2) / 18;
+            const lug = new THREE.Mesh(
+              new THREE.BoxGeometry(24, 2.2, 5.5),
+              makeMat({ color: 0x1f1f23, roughness: 0.95 }),
+            );
+            lug.position.set(0, Math.cos(a) * (WHEEL_R + 0.3), Math.sin(a) * (WHEEL_R + 0.3));
+            lug.rotation.x = a;
+            wheel.add(lug);
+          }
+          wheels[cfg.id] = wheel;
+
+          const tabMat = makeMat({ color: 0xc8a24a, roughness: 0.35, metalness: 0.8 });
+          [4, -4].forEach((ty) => {
+            const tab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 3.4), tabMat);
+            tab.position.set(0, ty, -55);
+            addMeshToComponent(comp, tab);
+          });
+          registerAnchor(`${cfg.id}.pos`, comp, V3(0, 4, -56.5), V3(0, 0, -1));
+          registerAnchor(`${cfg.id}.neg`, comp, V3(0, -4, -56.5), V3(0, 0, -1));
+          addPinLabel(comp, 'M+', V3(sx * 6, 9, -58));
+          addPinLabel(comp, 'M−', V3(sx * 6, -9, -58));
+          addCompLabel(comp, `${cfg.side} motor (${cfg.tag})`, V3(sx * 27, WHEEL_R + 12, 0), {
+            scaleFactor: 0.14,
+          });
+          return comp;
+        }
+        buildMotor({ id: 'motorL', side: 'Left', tag: 'M1', sx: 1, q: 'Q1', d: 'D1', net: 'MOT_L-' });
+        buildMotor({ id: 'motorR', side: 'Right', tag: 'M2', sx: -1, q: 'Q2', d: 'D2', net: 'MOT_R-' });
+
+        /* 3.4 BALL CASTER */
+        const casterComp = registerComponent({
+          id: 'caster',
+          name: 'Ball Caster (rear)',
+          role: 'Third support point that keeps the tray level; carries as little weight as possible',
+          specs: [
+            'Ball-type caster on a plastic base (W420 class)',
+            'Ball casters avoid the alignment delay and oscillation of swivel casters',
+          ],
+          nets: [],
+          basePos: V3(0, 0, -78),
+          explodeOffset: V3(0, -6, -52),
+        });
+        {
+          const ball = new THREE.Mesh(
+            new THREE.SphereGeometry(9.5, 24, 18),
+            makeMat({ color: 0xd8dde4, roughness: 0.2, metalness: 0.9 }),
+          );
+          ball.position.set(0, 9.5, 0);
+          addMeshToComponent(casterComp, ball);
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(13, 12, 13, 24), blackPlasticMat);
+          cup.position.set(0, 19.5, 0);
+          addMeshToComponent(casterComp, cup);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 15, 18), blackPlasticMat);
+          post.position.set(0, 33.5, 0);
+          addMeshToComponent(casterComp, post);
+          const plate = new THREE.Mesh(new THREE.BoxGeometry(40, 3, 32), blackPlasticMat);
+          plate.position.set(0, 42.5, 0);
+          addMeshToComponent(casterComp, plate);
+          addCompLabel(casterComp, 'Ball caster', V3(0, 22, -24), { scaleFactor: 0.13 });
+        }
+
+        /* 3.5 IR PROXIMITY SENSOR MODULES */
+        const irParts = {};
+        // One infrared sensor module.
+        function buildIR(cfg) {
+          const sx = cfg.sx;
+          const comp = registerComponent({
+            id: cfg.id,
+            name: `${cfg.side} IR Sensor Module`,
+            role: `Reflective IR sensor over the ${cfg.side.toLowerCase()} edge of the tape; its OUT pin feeds LM324N IN${cfg.ch}−`,
+            specs: [
+              '3-pin module: OUT, GND, VCC (3.3–5 V class, run from the 6 V rail here)',
+              'IR emitter LED + IR receiver pointing at the floor, on-board comparator and trimmer',
+              'Light floor (reflection): OUT LOW ≈ 0.1 V · black tape (no reflection): OUT HIGH ≈ VCC',
+              `OUT → LM324N pin ${cfg.pin} (IN${cfg.ch}−), compared against the 3.0 V reference`,
+            ],
+            nets: [
+              { net: '+6V', desc: `VCC → breadboard +6 V rail (${cfg.cn[0]})` },
+              { net: 'GND', desc: `GND → breadboard GND rail (${cfg.cn[1]})` },
+              { net: cfg.net, desc: `OUT → LM324N pin ${cfg.pin} (${cfg.cn[2]})` },
+            ],
+            basePos: V3(sx * SENSOR_X, 0, 81.1),
+            explodeOffset: V3(sx * 26, 4, 74),
+          });
+
+          const pcb = new THREE.Mesh(
+            new THREE.BoxGeometry(14, 31, 1.6),
+            makeMat({ color: 0x1746c7, roughness: 0.4, metalness: 0.1 }),
+          );
+          pcb.position.set(0, 33, 0);
+          addMeshToComponent(comp, pcb);
+
+          const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(6.6, 6.6, 4.6),
+            makeMat({ color: 0x3b82f6, roughness: 0.4 }),
+          );
+          trim.position.set(0, 37.5, 3.1);
+          addMeshToComponent(comp, trim);
+          const screw = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.6, 1.6, 0.7, 14),
+            makeMat({ color: 0xd4af37, roughness: 0.3, metalness: 0.8 }),
+          );
+          screw.rotation.x = Math.PI / 2;
+          screw.position.set(0, 37.5, 5.7);
+          addMeshToComponent(comp, screw);
+
+          const ic = new THREE.Mesh(
+            new THREE.BoxGeometry(4.9, 3.9, 1.5),
+            makeMat({ color: 0x0f172a, roughness: 0.5 }),
+          );
+          ic.position.set(0, 29, 1.55);
+          addMeshToComponent(comp, ic);
+          [
+            [-4.4, 26],
+            [4.4, 26],
+            [-4.4, 31.5],
+            [4.4, 31.5],
+            [0, 23.5],
+          ].forEach(([rx, ry]) => {
+            const smd = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2, 0.6), blackPlasticMat);
+            smd.position.set(rx, ry, 1.1);
+            addMeshToComponent(comp, smd);
+          });
+
+          const pwrMat = makeMat({
+            color: 0x93c5fd,
+            emissive: 0x3b82f6,
+            emissiveIntensity: 0,
+            roughness: 0.3,
+          });
+          pwrMat.userData.keepEmissive = true;
+          const pwrLed = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.0, 0.8), pwrMat);
+          pwrLed.position.set(-4, 44.6, 1.2);
+          addMeshToComponent(comp, pwrLed);
+          const outMat = makeMat({
+            color: 0x93c5fd,
+            emissive: 0x60a5fa,
+            emissiveIntensity: 0,
+            roughness: 0.3,
+          });
+          outMat.userData.keepEmissive = true;
+          const outLed = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.0, 0.8), outMat);
+          outLed.position.set(4, 44.6, 1.2);
+          addMeshToComponent(comp, outLed);
+
+          const clear = makeMat({ color: 0xf1f5f9, roughness: 0.1, transparent: true, opacity: 0.72 });
+          const dark = makeMat({ color: 0x0a0a0c, roughness: 0.25 });
+          [
+            [-3.3, clear],
+            [3.3, dark],
+          ].forEach(([lx, mat]) => {
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 6, 16), mat);
+            body.position.set(lx, 12.5, 2.2);
+            addMeshToComponent(comp, body);
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(2.5, 16, 12), mat);
+            dome.position.set(lx, 9.5, 2.2);
+            addMeshToComponent(comp, dome);
+            [-1.27, 1.27].forEach((dx) => {
+              const lead = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.2, 0.5), silverMat);
+              lead.position.set(lx + dx, 17.4, 1.6);
+              addMeshToComponent(comp, lead);
+            });
+          });
+
+          const hdr = new THREE.Mesh(new THREE.BoxGeometry(7.8, 2.5, 2.5), blackPlasticMat);
+          hdr.position.set(0, 49.6, 2.0);
+          addMeshToComponent(comp, hdr);
+          ['OUT', 'GND', 'VCC'].forEach((pn, i) => {
+            const px = (i - 1) * 2.54;
+            const pin = new THREE.Mesh(new THREE.BoxGeometry(0.64, 8, 0.64), silverMat);
+            pin.position.set(px, 53, 2.0);
+            addMeshToComponent(comp, pin);
+            const housing = new THREE.Mesh(new THREE.BoxGeometry(2.5, 14, 2.5), blackPlasticMat);
+            housing.position.set(px, 58.5, 2.0);
+            addMeshToComponent(comp, housing);
+            registerAnchor(`${cfg.id}.${pn}`, comp, V3(px, 65.5, 2.0), UP);
+            addPinLabel(comp, pn, V3(px * 2.6, 53 + (i === 1 ? 5.5 : 0), 8.5), { scaleFactor: 0.085 });
+          });
+
+          const beamMat = new THREE.MeshBasicMaterial({
+            color: 0x22c55e,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+          });
+          const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 7.5, 6.6, 20, 1, true), beamMat);
+          beam.position.set(0, 3.7, 2.2);
+          comp.group.add(beam);
+          const spotMat = new THREE.MeshBasicMaterial({
+            color: 0x22c55e,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false,
+          });
+          const spot = new THREE.Mesh(new THREE.CircleGeometry(7.5, 24), spotMat);
+          spot.rotation.x = -Math.PI / 2;
+          spot.position.set(0, 0.45, 2.2);
+          comp.group.add(spot);
+
+          irParts[cfg.id] = { pwrMat, outMat, beamMat, spotMat };
+          addCompLabel(comp, `${cfg.side} IR sensor`, V3(sx * 9, 26, 16), { scaleFactor: 0.125 });
+          return comp;
+        }
+        buildIR({
+          id: 'irL',
+          side: 'Left',
+          sx: 1,
+          ch: 1,
+          pin: 2,
+          net: 'IR_L',
+          cn: ['green', 'blue', 'yellow'],
+        });
+        buildIR({
+          id: 'irR',
+          side: 'Right',
+          sx: -1,
+          ch: 2,
+          pin: 6,
+          net: 'IR_R',
+          cn: ['red', 'grey', 'orange'],
+        });
+
+        /* 3.6 BATTERY PACK 4 x AA */
+        const batteryComp = registerComponent({
+          id: 'battery',
+          name: '4 × AA Battery Pack (6 V)',
+          role: 'Single supply for sensors, LM324N and both motors',
+          specs: [
+            '4 × 1.5 V AA cells in series = 6 V nominal (the “6” on your schematic)',
+            'Output lead ends in a DC barrel plug that goes into the screw-terminal jack',
+            'Project brief asks for a 5–12 V source good for ≥ 2 A; carbon-zinc AAs sag under motor start-up current',
+          ],
+          nets: [
+            { net: '+6V', desc: 'Pack (+) → barrel plug centre → jack (+) terminal' },
+            { net: 'GND', desc: 'Pack (−) → barrel plug sleeve → jack (−) terminal' },
+          ],
+          basePos: V3(-29, BOX_FLOOR, 44),
+          explodeOffset: V3(-52, 92, 34),
+        });
+        {
+          const tray = new THREE.Mesh(new THREE.BoxGeometry(58, 3, 63), blackPlasticMat);
+          tray.position.set(0, 1.5, 0);
+          addMeshToComponent(batteryComp, tray);
+          [-28, 28].forEach((ex) => {
+            const end = new THREE.Mesh(new THREE.BoxGeometry(2, 13, 63), blackPlasticMat);
+            end.position.set(ex, 8, 0);
+            addMeshToComponent(batteryComp, end);
+          });
+
+          const lc = document.createElement('canvas');
+          lc.width = 256;
+          lc.height = 256;
+          const lx = lc.getContext('2d');
+          lx.fillStyle = '#b3122b';
+          lx.fillRect(0, 0, 256, 256);
+          lx.fillStyle = '#7c0a1c';
+          lx.fillRect(0, 0, 256, 26);
+          lx.fillStyle = '#ffffff';
+          lx.font = 'bold 34px sans-serif';
+          lx.textAlign = 'center';
+          lx.textBaseline = 'middle';
+          [64, 192].forEach((cx) => {
+            lx.save();
+            lx.translate(cx, 136);
+            lx.rotate(-Math.PI / 2);
+            lx.fillText('EVEREADY', 0, 0);
+            lx.restore();
+          });
+          const cellTex = new THREE.CanvasTexture(lc);
+          const cellMat = makeMat({ map: cellTex, roughness: 0.35, metalness: 0.25 });
+          const capMat = makeMat({ color: 0xcfd6de, roughness: 0.25, metalness: 0.9 });
+          [-22.5, -7.5, 7.5, 22.5].forEach((cz, i) => {
+            const dir = i % 2 === 0 ? 1 : -1;
+            const cell = new THREE.Mesh(new THREE.CylinderGeometry(7.1, 7.1, 48, 24), [
+              cellMat,
+              capMat,
+              capMat,
+            ]);
+            cell.rotation.z = (dir * Math.PI) / 2;
+            cell.position.set(0, 10.2, cz);
+            addMeshToComponent(batteryComp, cell);
+            const nub = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 2, 14), capMat);
+            nub.rotation.z = Math.PI / 2;
+            nub.position.set(-dir * 25, 10.2, cz);
+            addMeshToComponent(batteryComp, nub);
+          });
+          registerAnchor('battery.out', batteryComp, V3(0, 5, -32.5), V3(0, 0, -1));
+          addCompLabel(batteryComp, '4 × AA pack (6 V)', V3(0, 27, 0), { scaleFactor: 0.14 });
+        }
+
+        /* 3.7 DC BARREL JACK -> SCREW TERMINAL ADAPTER */
+        const jackComp = registerComponent({
+          id: 'dcjack',
+          name: 'DC Jack to Screw-Terminal Adapter',
+          role: 'Breaks the battery pack barrel plug out to two wires for the breadboard power rails; pulling the plug is the power switch',
+          specs: [
+            'Female 5.5 mm barrel jack with a green 2-way screw terminal',
+            '(+) terminal → breadboard +6 V rail, (−) terminal → GND rail',
+          ],
+          nets: [
+            { net: '+6V', desc: '(+) screw terminal → breadboard +6 V rail (red)' },
+            { net: 'GND', desc: '(−) screw terminal → breadboard GND rail (black)' },
+          ],
+          basePos: V3(-30, BOX_FLOOR, -55),
+          explodeOffset: V3(-56, 74, -34),
+        });
+        let dcPlug = null;
+        {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(14, 11, 22), blackPlasticMat);
+          body.position.set(0, 5.5, 0);
+          addMeshToComponent(jackComp, body);
+          const term = new THREE.Mesh(
+            new THREE.BoxGeometry(14, 10, 9),
+            makeMat({ color: 0x16a34a, roughness: 0.45 }),
+          );
+          term.position.set(0, 5, -15.5);
+          addMeshToComponent(jackComp, term);
+          [-3.5, 3.5].forEach((tx) => {
+            const s = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.8, 14), silverMat);
+            s.position.set(tx, 10.3, -15.5);
+            addMeshToComponent(jackComp, s);
+          });
+          dcPlug = new THREE.Group();
+          jackComp.group.add(dcPlug);
+          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.75, 10, 16), silverMat);
+          barrel.rotation.x = Math.PI / 2;
+          barrel.position.set(0, 5.5, 12);
+          addMeshToComponent(jackComp, barrel, dcPlug);
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 3.6, 20, 18), blackPlasticMat);
+          grip.rotation.x = Math.PI / 2;
+          grip.position.set(0, 5.5, 23);
+          addMeshToComponent(jackComp, grip, dcPlug);
+          registerAnchor('dcjack.plugTail', jackComp, V3(0, 5.5, 33), V3(0, 0, 1), dcPlug);
+          registerAnchor('dcjack.pos', jackComp, V3(-3.5, 4.5, -20.5), V3(0, 0, -1));
+          registerAnchor('dcjack.neg', jackComp, V3(3.5, 4.5, -20.5), V3(0, 0, -1));
+          addPinLabel(jackComp, '+', V3(-5.5, 16, -16));
+          addPinLabel(jackComp, '−', V3(5.5, 16, -16));
+          addCompLabel(jackComp, 'DC jack adapter', V3(0, 24, 4), { scaleFactor: 0.13 });
+        }
+
+        /* 3.8 FULL-SIZE BREADBOARD (830 tie points, 165.1 x 54.6 x 9 mm) */
+        const bbComp = registerComponent({
+          id: 'breadboard',
+          name: 'Full-Size Breadboard (830 points)',
+          role: 'Holds the whole analog controller: reference dividers, LM324N comparators, transistor drivers and flyback diodes',
+          specs: [
+            '165.1 × 54.6 mm, 63 columns × rows A–J, two power rail pairs',
+            'Both (+) rails carry +6 V and both (−) rails are GND, linked at the rear end',
+            'Column 1 faces the front of the robot; row A faces the battery pack',
+          ],
+          nets: [
+            {
+              net: '+6V',
+              desc: '(+) rails: jack, LM324N pin 4, divider tops, diode cathodes, motor (+), sensor VCC',
+            },
+            { net: 'GND', desc: '(−) rails: jack, LM324N pin 11, divider bottoms, emitters, sensor GND' },
+            { net: 'VREF', desc: 'Column 12 (F–J): R1 / R2 junction, 3.0 V → pins 3 and 5' },
+            { net: 'BASE_L', desc: 'Column 20 (F–J): Q1 base ← R3 ← pin 1' },
+            { net: 'BASE_R', desc: 'Column 40 (F–J): Q2 base ← R4 ← pin 7' },
+            { net: 'MOT_L-', desc: 'Column 21 (F–J): Q1 collector, D1 anode, left motor (−)' },
+            { net: 'MOT_R-', desc: 'Column 41 (F–J): Q2 collector, D2 anode, right motor (−)' },
+          ],
+          basePos: BB_POS.clone(),
+          rotY: BB_ROT,
+          explodeOffset: V3(46, 64, -8),
+        });
+        {
+          const cv = document.createElement('canvas');
+          cv.width = 1651;
+          cv.height = 546;
+          const b = cv.getContext('2d');
+          const px = (lx) => (lx + 82.55) * 10;
+          const pz = (lz) => (lz + 27.3) * 10;
+          b.fillStyle = '#f3f1ea';
+          b.fillRect(0, 0, 1651, 546);
+          b.fillStyle = '#d9d6cc';
+          b.fillRect(0, pz(-1.6), 1651, 32);
+          [
+            [-23.6, '#dc2626'],
+            [-17.1, '#2563eb'],
+            [17.1, '#dc2626'],
+            [23.6, '#2563eb'],
+          ].forEach(([z, col]) => {
+            b.fillStyle = col;
+            b.fillRect(px(colX(3)) - 14, pz(z) - 2, px(colX(61)) - px(colX(3)) + 28, 4);
+          });
+          b.fillStyle = '#26262a';
+          for (let c = 1; c <= 63; c++) {
+            'ABCDEFGHIJ'.split('').forEach((r) => {
+              b.fillRect(px(colX(c)) - 4.5, pz(ROWZ[r]) - 4.5, 9, 9);
+            });
+            if (railHasHole(c)) {
+              ['T+', 'T-', 'B+', 'B-'].forEach((r) => {
+                b.fillRect(px(colX(c)) - 4.5, pz(ROWZ[r]) - 4.5, 9, 9);
+              });
+            }
+          }
+          b.fillStyle = '#6b7280';
+          b.font = 'bold 13px monospace';
+          b.textAlign = 'center';
+          for (let c = 5; c <= 60; c += 5) {
+            b.fillText(String(c), px(colX(c)), pz(-15.9) + 4);
+            b.fillText(String(c), px(colX(c)), pz(16.0) + 5);
+          }
+          const tex = new THREE.CanvasTexture(cv);
+          tex.anisotropy = 8;
+          const side = makeMat({ color: 0xe7e5dc, roughness: 0.65 });
+          const top = makeMat({ map: tex, roughness: 0.6 });
+          const board = new THREE.Mesh(new THREE.BoxGeometry(165.1, BB_H, 54.6), [
+            side,
+            side,
+            top,
+            side,
+            side,
+            side,
+          ]);
+          board.position.set(0, BB_H / 2, 0);
+          addMeshToComponent(bbComp, board);
+
+          addCompLabel(bbComp, 'Breadboard (830 pt)', V3(74, 24, 30), { scaleFactor: 0.14 });
+          addPinLabel(bbComp, '+6 V rail', V3(-58, 15, -23), {
+            scaleFactor: 0.09,
+            border: 'rgba(248, 113, 113, 0.9)',
+          });
+          addPinLabel(bbComp, 'GND rail', V3(-40, 15, -19), { scaleFactor: 0.09 });
+          addPinLabel(bbComp, '+6 V rail', V3(66, 15, 19), {
+            scaleFactor: 0.09,
+            border: 'rgba(248, 113, 113, 0.9)',
+          });
+          addPinLabel(bbComp, 'GND rail', V3(48, 15, 23), { scaleFactor: 0.09 });
+        }
+        // Position of a breadboard hole, from its column and row.
+        function hole(col, row) {
+          const id = `bb.${row}${col}`;
+          if (!anchors.has(id)) registerAnchor(id, bbComp, holeLocal(col, row), UP);
+          return id;
+        }
+        // Places a part on the breadboard.
+        function onBoard(cfg) {
+          return registerComponent(Object.assign({ basePos: BB_POS.clone(), rotY: BB_ROT }, cfg));
+        }
+
+        /* 3.9 LM324N QUAD OP-AMP (DIP-14, pins 1-7 on row F cols 28-34, pins 14-8 on row E) */
+        const lm324Comp = onBoard({
+          id: 'lm324',
+          name: 'LM324N Quad Op-Amp (used as two comparators)',
+          role: 'Compares each IR sensor output with a fixed 4.0 V reference and drives the transistor bases',
+          specs: [
+            'DIP-14, single supply 3–32 V, output current ≈ 40 mA max',
+            'Pin 4 = VCC (+6 V), pin 11 = GND',
+            'Amp A: pin 3 IN+ = 3.0 V ref, pin 2 IN− = left IR OUT, pin 1 OUT → R3 → Q1 base',
+            'Amp B: pin 5 IN+ = 3.0 V ref, pin 6 IN− = right IR OUT, pin 7 OUT → R4 → Q2 base',
+            'Open loop: OUT swings HIGH (≈ 4.5 V) when IR OUT < 3.0 V, LOW when above',
+            'Amps C and D parked as grounded followers: IN+ → GND, IN− → own OUT (pins 8–9, 13–14 bridged; pins 10, 12 → GND)',
+            'C2 (0.1 µF) decouples pin 4 right at the chip',
+          ],
+          nets: [
+            { net: '+6V', desc: 'Pin 4 (VCC) → (+) rail' },
+            { net: 'GND', desc: 'Pin 11 (GND), pins 10 and 12 (unused IN+) → (−) rail' },
+            { net: 'IR_L', desc: 'Pin 2 (IN1−) ← left IR sensor OUT' },
+            { net: 'IR_R', desc: 'Pin 6 (IN2−) ← right IR sensor OUT' },
+            { net: 'VREF', desc: 'Pins 3 and 5 (IN1+, IN2+) ← shared R1 / R2 divider, 3.0 V' },
+            { net: 'OUT_L', desc: 'Pin 1 (OUT1) → R3 → Q1 base' },
+            { net: 'OUT_R', desc: 'Pin 7 (OUT2) → R4 → Q2 base' },
+          ],
+          explodeOffset: V3(60, 118, -8),
+        });
+        {
+          const cx = colX(31);
+          const tc = document.createElement('canvas');
+          tc.width = 386;
+          tc.height = 128;
+          const t = tc.getContext('2d');
+          t.fillStyle = '#1b1d22';
+          t.fillRect(0, 0, 386, 128);
+          t.fillStyle = '#0c0d10';
+          t.beginPath();
+          t.arc(0, 64, 16, -Math.PI / 2, Math.PI / 2);
+          t.fill();
+          t.beginPath();
+          t.arc(30, 106, 7, 0, Math.PI * 2);
+          t.fill();
+          t.fillStyle = '#c7ccd4';
+          t.font = 'bold 44px monospace';
+          t.textAlign = 'center';
+          t.textBaseline = 'middle';
+          t.fillText('LM324N', 200, 62);
+          const icSide = makeMat({ color: 0x1b1d22, roughness: 0.5, metalness: 0.1 });
+          const icTop = makeMat({ map: new THREE.CanvasTexture(tc), roughness: 0.5, metalness: 0.1 });
+          const body = new THREE.Mesh(new THREE.BoxGeometry(19.3, 3.3, 6.4), [
+            icSide,
+            icSide,
+            icTop,
+            icSide,
+            icSide,
+            icSide,
+          ]);
+          body.position.set(cx, BB_H + 0.7 + 1.65, 0);
+          addMeshToComponent(lm324Comp, body);
+          for (let i = 0; i < 7; i++) {
+            [-3.81, 3.81].forEach((z) => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 0.3), silverMat);
+              leg.position.set(colX(28 + i), BB_H + 0.9, z);
+              addMeshToComponent(lm324Comp, leg);
+              const knee = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 0.8), silverMat);
+              knee.position.set(colX(28 + i), BB_H + 2.3, z * 0.9);
+              addMeshToComponent(lm324Comp, knee);
+            });
+          }
+          addCompLabel(lm324Comp, 'LM324N', V3(cx, 22, -1), { scaleFactor: 0.12 });
+          addPinLabel(lm324Comp, 'pin 1', V3(colX(28) - 4, 15, 6), { scaleFactor: 0.07 });
+        }
+
+        /* 3.10 E13003 NPN TRANSISTORS (TO-126: B, C, E) */
+        function buildBJT(cfg) {
+          const comp = onBoard({
+            id: cfg.id,
+            name: `${cfg.ref} — E13003 NPN Transistor`,
+            role: `Low-side switch for the ${cfg.side} motor (common-emitter)`,
+            specs: [
+              'E13003 high-current NPN, TO-126, IC max 1.5 A, hFE only ≈ 10',
+              `Base ← LM324N pin ${cfg.pin} through ${cfg.rb} (120 Ω): IB ≈ (4.5 − 0.8) / 120 ≈ 31 mA`,
+              'With hFE ≈ 10 that allows roughly 0.3 A of collector current; add a 2N2222 pre-driver (Darlington) for full starting torque',
+              `Collector → ${cfg.side} motor (−) and ${cfg.d} anode; emitter → GND`,
+            ],
+            nets: [
+              { net: cfg.baseNet, desc: `Base (col ${cfg.col}) ← ${cfg.rb} ← LM324N pin ${cfg.pin}` },
+              {
+                net: cfg.motNet,
+                desc: `Collector (col ${cfg.col + 1}) → ${cfg.side} motor (−), ${cfg.d} anode`,
+              },
+              { net: 'GND', desc: `Emitter (col ${cfg.col + 2}) → (−) rail` },
+            ],
+            explodeOffset: V3(74, 142, cfg.ez),
+          });
+          const z = ROWZ.G;
+          const cx = colX(cfg.col + 1);
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(7.8, 11, 2.8),
+            makeMat({ color: 0x18181b, roughness: 0.5, metalness: 0.1 }),
+          );
+          body.position.set(cx, BB_H + 5 + 5.5, z);
+          addMeshToComponent(comp, body);
+          const mountHole = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.5, 1.5, 3.0, 14),
+            makeMat({ color: 0x52525b, roughness: 0.4, metalness: 0.5 }),
+          );
+          mountHole.rotation.x = Math.PI / 2;
+          mountHole.position.set(cx, BB_H + 5 + 7.6, z);
+          addMeshToComponent(comp, mountHole);
+          ['B', 'C', 'E'].forEach((pn, i) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.75, 6.4, 0.5), silverMat);
+            leg.position.set(colX(cfg.col + i), BB_H + 2.2, z);
+            addMeshToComponent(comp, leg);
+            addPinLabel(
+              comp,
+              pn,
+              V3(colX(cfg.col + i) + (i - 1) * 1.6, BB_H + 19.5 + (i === 1 ? 3.6 : 0), z),
+              { scaleFactor: 0.07 },
+            );
+          });
+          addCompLabel(comp, `${cfg.ref} E13003`, V3(cx, BB_H + 30, z), { scaleFactor: 0.115 });
+          return comp;
+        }
+        buildBJT({
+          id: 'q1',
+          ref: 'Q1',
+          side: 'left',
+          col: 20,
+          pin: 1,
+          rb: 'R3',
+          d: 'D1',
+          baseNet: 'BASE_L',
+          motNet: 'MOT_L-',
+          ez: 14,
+        });
+        buildBJT({
+          id: 'q2',
+          ref: 'Q2',
+          side: 'right',
+          col: 40,
+          pin: 7,
+          rb: 'R4',
+          d: 'D2',
+          baseNet: 'BASE_R',
+          motNet: 'MOT_R-',
+          ez: -30,
+        });
+
+        /* 3.11 AXIAL PARTS: 100 k resistors and flyback diodes (arched leads, as on the real board) */
+        function buildAxial(comp, a, b, arch, bodyLen, makeBody) {
+          const dir = b.clone().sub(a);
+          dir.y = 0;
+          dir.normalize();
+          const mid = a.clone().add(b).multiplyScalar(0.5);
+          mid.y = BB_H + arch;
+          const s = mid.clone().addScaledVector(dir, -bodyLen / 2);
+          const e = mid.clone().addScaledVector(dir, bodyLen / 2);
+          const down = (p) => V3(p.x, BB_H - 2.5, p.z);
+          const leadA = new THREE.CatmullRomCurve3(
+            [down(a), V3(a.x, BB_H + arch * 0.55, a.z), s.clone().addScaledVector(dir, -1.2), s],
+            false,
+            'catmullrom',
+            0.4,
+          );
+          const leadB = new THREE.CatmullRomCurve3(
+            [e, e.clone().addScaledVector(dir, 1.2), V3(b.x, BB_H + arch * 0.55, b.z), down(b)],
+            false,
+            'catmullrom',
+            0.4,
+          );
+          [leadA, leadB].forEach((cv) => {
+            const lead = new THREE.Mesh(new THREE.TubeGeometry(cv, 18, 0.32, 6, false), silverMat);
+            addMeshToComponent(comp, lead);
+          });
+          const holder = new THREE.Group();
+          holder.position.copy(mid);
+          holder.quaternion.setFromUnitVectors(UP, dir);
+          comp.group.add(holder);
+          makeBody(holder);
+          return mid;
+        }
+
+        const BAND = { brown: 0x7c4a1e, black: 0x111111, orange: 0xf97316, red: 0xdc2626 };
+        // One resistor with its color bands.
+        function buildResistor(cfg) {
+          const comp = onBoard({
+            id: cfg.id,
+            name: `${cfg.ref} — ${cfg.value} Resistor`,
+            role: cfg.role,
+            specs: cfg.specs,
+            nets: cfg.nets,
+            explodeOffset: V3(84 + cfg.ex, 166 + cfg.ey, cfg.ez),
+          });
+          const mid = buildAxial(comp, holeLocal(...cfg.a), holeLocal(...cfg.b), cfg.arch, 6.6, (h) => {
+            const body = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.2, 1.2, 6.6, 14),
+              makeMat({ color: 0x6fb1d6, roughness: 0.45 }),
+            );
+            addMeshToComponent(comp, body, h);
+            [-2.5, -1.5, -0.5, 0.5, 2.3].forEach((off, i) => {
+              const band = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.26, 1.26, 0.55, 14),
+                makeMat({ color: BAND[cfg.bands[i]], roughness: 0.5 }),
+              );
+              band.position.y = off;
+              addMeshToComponent(comp, band, h);
+            });
+          });
+          addPinLabel(comp, `${cfg.ref} ${cfg.short}`, V3(mid.x, mid.y + 4.5, mid.z), { scaleFactor: 0.075 });
+          return comp;
+        }
+        const B10K = ['brown', 'black', 'black', 'red', 'brown'];
+        const B120 = ['brown', 'red', 'black', 'black', 'brown'];
+        const DIV_SPECS = [
+          '10 kΩ metal film, 5-band: brown-black-black-red + brown (1 %)',
+          'Divider: 6 V × 10 k / (10 k + 10 k) = 3.0 V, midway between the sensor LOW (≈ 0.1 V) and HIGH (≈ 6 V) levels',
+          'One divider feeds both comparators; it tracks the battery as it sags',
+          'Swap R1 + R2 for a 10 kΩ trimpot (wiper to column 12) if you want an adjustable threshold',
+        ];
+        buildResistor({
+          id: 'r1',
+          ref: 'R1',
+          value: '10 kΩ',
+          short: '10k',
+          bands: B10K,
+          a: [9, 'B+'],
+          b: [12, 'G'],
+          arch: 10,
+          role: 'Upper half of the shared 3.0 V reference divider',
+          specs: DIV_SPECS,
+          nets: [
+            { net: '+6V', desc: '(+) rail' },
+            { net: 'VREF', desc: 'Reference node (col 12) → pins 3 and 5' },
+          ],
+          ex: 0,
+          ey: 20,
+          ez: 40,
+        });
+        buildResistor({
+          id: 'r2',
+          ref: 'R2',
+          value: '10 kΩ',
+          short: '10k',
+          bands: B10K,
+          a: [12, 'J'],
+          b: [15, 'B-'],
+          arch: 6,
+          role: 'Lower half of the shared 3.0 V reference divider',
+          specs: DIV_SPECS,
+          nets: [
+            { net: 'VREF', desc: 'Reference node (col 12) → pins 3 and 5' },
+            { net: 'GND', desc: '(−) rail' },
+          ],
+          ex: 14,
+          ey: 0,
+          ez: 28,
+        });
+        [
+          {
+            id: 'r3',
+            ref: 'R3',
+            a: [28, 'H'],
+            b: [20, 'H'],
+            pin: 1,
+            q: 'Q1',
+            out: 'OUT_L',
+            base: 'BASE_L',
+            ez: 8,
+          },
+          {
+            id: 'r4',
+            ref: 'R4',
+            a: [34, 'H'],
+            b: [40, 'H'],
+            pin: 7,
+            q: 'Q2',
+            out: 'OUT_R',
+            base: 'BASE_R',
+            ez: -24,
+          },
+        ].forEach((d) => {
+          buildResistor({
+            id: d.id,
+            ref: d.ref,
+            value: '120 Ω',
+            short: '120R',
+            bands: B120,
+            a: d.a,
+            b: d.b,
+            arch: 7,
+            role: `Base resistor between LM324N pin ${d.pin} and ${d.q}`,
+            specs: [
+              '120 Ω metal film, 5-band: brown-red-black-black + brown (100–150 Ω all work)',
+              'IB ≈ (4.5 V − 0.8 V) / 120 Ω ≈ 31 mA, inside the LM324N output rating',
+              'Dissipates about 0.11 W, so a ¼ W part is enough',
+              'Takes the voltage drop that the op-amp output stage was absorbing in the prototype',
+            ],
+            nets: [
+              { net: d.out, desc: `LM324N pin ${d.pin} (col ${d.a[0]})` },
+              { net: d.base, desc: `${d.q} base (col ${d.b[0]})` },
+            ],
+            ex: 6,
+            ey: -26,
+            ez: d.ez,
+          });
+        });
+
+        // One diode with bent leads, stripe included.
+        function buildDiode(cfg) {
+          const comp = onBoard({
+            id: cfg.id,
+            name: `${cfg.ref} — Flyback Diode`,
+            role: `Clamps the inductive kick of the ${cfg.side} motor when ${cfg.q} switches off`,
+            specs: [
+              'Rectifier diode across the motor (1N400x class)',
+              `Anode → ${cfg.q} collector / motor (−); cathode (banded end) → +6 V`,
+              'Reverse-biased while the motor runs; conducts only during turn-off',
+            ],
+            nets: [
+              { net: cfg.motNet, desc: `Anode → column ${cfg.col} (${cfg.q} collector)` },
+              { net: '+6V', desc: 'Cathode → (+) rail' },
+            ],
+            explodeOffset: V3(96, 128, cfg.ez),
+          });
+          const mid = buildAxial(comp, holeLocal(cfg.col, 'I'), holeLocal(cfg.kCol, 'B+'), 5.5, 5.2, (h) => {
+            const body = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.35, 1.35, 5.2, 14),
+              makeMat({ color: 0x141416, roughness: 0.45 }),
+            );
+            addMeshToComponent(comp, body, h);
+            const band = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.4, 1.4, 0.9, 14),
+              makeMat({ color: 0xd4d4d8, roughness: 0.4 }),
+            );
+            band.position.y = 1.7;
+            addMeshToComponent(comp, band, h);
+          });
+          addPinLabel(comp, cfg.ref, V3(mid.x + 3, mid.y + 4, mid.z + 2), { scaleFactor: 0.075 });
+          return comp;
+        }
+        buildDiode({
+          id: 'd1',
+          ref: 'D1',
+          side: 'left',
+          q: 'Q1',
+          col: 21,
+          kCol: 24,
+          motNet: 'MOT_L-',
+          ez: 4,
+        });
+        buildDiode({
+          id: 'd2',
+          ref: 'D2',
+          side: 'right',
+          q: 'Q2',
+          col: 41,
+          kCol: 45,
+          motNet: 'MOT_R-',
+          ez: -40,
+        });
+
+        /* 3.12 DECOUPLING CAPACITORS */
+        const c1Comp = onBoard({
+          id: 'c1',
+          name: 'C1 — 470 µF Electrolytic (bulk)',
+          role: 'Holds the 6 V rail up when a motor starts, so the sensors and LM324N do not brown out',
+          specs: [
+            '470 µF, 16 V or higher, radial (220–1000 µF all work)',
+            'Polarised: long lead (+) in the (+) rail, striped side (−) in the (−) rail',
+            'Sits on the rail pair that the DC jack feeds',
+          ],
+          nets: [
+            { net: '+6V', desc: '(+) lead → (+) rail, col 51' },
+            { net: 'GND', desc: '(−) lead → (−) rail, col 52' },
+          ],
+          explodeOffset: V3(30, 150, -70),
+        });
+        {
+          const a = holeLocal(51, 'T+');
+          const b = holeLocal(52, 'T-');
+          const cx = (a.x + b.x) / 2;
+          const cz = (a.z + b.z) / 2;
+          const can = new THREE.Mesh(
+            new THREE.CylinderGeometry(4, 4, 11.5, 24),
+            makeMat({ color: 0x1e3a8a, roughness: 0.4, metalness: 0.2 }),
+          );
+          can.position.set(cx, BB_H + 2.5 + 5.75, cz);
+          addMeshToComponent(c1Comp, can);
+          const topCap = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.4, 24), silverMat);
+          topCap.position.set(cx, BB_H + 14.2, cz);
+          addMeshToComponent(c1Comp, topCap);
+          const stripe = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 10.5, 0.5),
+            makeMat({ color: 0xe5e7eb, roughness: 0.5 }),
+          );
+          stripe.position.set(b.x + 1.2, BB_H + 8.2, cz + 3.6);
+          addMeshToComponent(c1Comp, stripe);
+          [a, b].forEach((p) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5.5, 0.5), silverMat);
+            leg.position.set(p.x, BB_H + 0.2, p.z);
+            addMeshToComponent(c1Comp, leg);
+          });
+          addPinLabel(c1Comp, 'C1 470µF', V3(cx, BB_H + 19, cz), { scaleFactor: 0.075 });
+        }
+        const c2Comp = onBoard({
+          id: 'c2',
+          name: 'C2 — 0.1 µF Ceramic (LM324N bypass)',
+          role: 'Shunts motor-brush noise to ground right at the op-amp supply pin',
+          specs: [
+            '0.1 µF (marked 104) ceramic disc, non-polarised',
+            'From the pin 4 column (31) to the (−) rail, leads kept short',
+          ],
+          nets: [
+            { net: '+6V', desc: 'Column 31 (LM324N pin 4)' },
+            { net: 'GND', desc: '(−) rail, col 33' },
+          ],
+          explodeOffset: V3(70, 104, -14),
+        });
+        {
+          const mid = buildAxial(c2Comp, holeLocal(31, 'H'), holeLocal(33, 'B-'), 6.5, 2.4, (h) => {
+            const disc = new THREE.Mesh(
+              new THREE.SphereGeometry(2.6, 16, 12),
+              makeMat({ color: 0xd9a441, roughness: 0.6 }),
+            );
+            disc.scale.set(0.45, 0.9, 1);
+            addMeshToComponent(c2Comp, disc, h);
+          });
+          addPinLabel(c2Comp, 'C2 0.1µF', V3(mid.x + 4, mid.y + 4, mid.z + 3), { scaleFactor: 0.075 });
+        }
+
+        /* ================================================================
+         4. NETLIST WIRES (CatmullRom TubeGeometry)
+         ================================================================ */
+        const wireGroup = new THREE.Group();
+        scene.add(wireGroup);
+
+        const NET_DEFS = {
+          '+6V': { color: 0xdc2626, hex: '#dc2626', desc: 'Battery (+), both (+) rails' },
+          GND: { color: 0x1e293b, hex: '#1e293b', desc: 'Battery (−), both (−) rails' },
+          IR_L: { color: 0xeab308, hex: '#eab308', desc: 'Left IR OUT → LM324 pin 2 (IN1−)' },
+          IR_R: { color: 0xf97316, hex: '#f97316', desc: 'Right IR OUT → LM324 pin 6 (IN2−)' },
+          VREF: { color: 0xf8fafc, hex: '#f8fafc', desc: '3.0 V divider → LM324 pins 3 and 5' },
+          'MOT_L-': { color: 0x1e293b, hex: '#a855f7', desc: 'Q1 collector, D1 anode, left motor (−)' },
+          'MOT_R-': { color: 0x1e293b, hex: '#ec4899', desc: 'Q2 collector, D2 anode, right motor (−)' },
+        };
+        {
+          const sel = document.getElementById('netSelect');
+          Object.entries(NET_DEFS).forEach(([name, def]) => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = `${name} (${def.desc})`;
+            sel.appendChild(opt);
+          });
+        }
+
+        const RED = 0xdc2626,
+          BLK = 0x1e293b;
+        const jumper = (net, a, b, color, extra) =>
+          Object.assign(
+            { net, from: hole(...a), to: hole(...b), color, stubA: 3, stubB: 3, lift: 3 },
+            extra || {},
+          );
+        const WIRE_SPECS = [
+          /* Power entry: jack -> top rails, rails linked at the rear */
+          {
+            net: '+6V',
+            from: 'dcjack.pos',
+            to: hole(57, 'T+'),
+            color: RED,
+            stubA: 7,
+            stubB: 8,
+            lift: 10,
+            showBadge: true,
+            badgeText: '+6 V',
+          },
+          {
+            net: 'GND',
+            from: 'dcjack.neg',
+            to: hole(58, 'T-'),
+            color: BLK,
+            stubA: 9,
+            stubB: 8,
+            lift: 6,
+            showBadge: true,
+          },
+          jumper('+6V', [61, 'T+'], [61, 'B+'], RED, { lift: 7 }),
+          jumper('GND', [59, 'T-'], [59, 'B-'], BLK, { lift: 5 }),
+
+          /* LM324N supply */
+          jumper('+6V', [31, 'J'], [31, 'B+'], RED, { lift: 2 }),
+          jumper('GND', [31, 'A'], [31, 'T-'], BLK, { lift: 2 }),
+
+          /* Shared reference node -> both IN+ pins */
+          jumper('VREF', [30, 'I'], [12, 'I'], 0xf8fafc, {
+            lift: 5,
+            showBadge: true,
+            badgeText: 'VREF 3.0 V',
+          }),
+          jumper('VREF', [32, 'I'], [12, 'H'], 0xf8fafc, { lift: 9 }),
+
+          /* Unused amps C and D parked: IN- to own OUT, IN+ to GND */
+          jumper('PARK_D', [28, 'D'], [29, 'D'], 0x8b8178, { stubA: 2.5, stubB: 2.5, lift: 1 }),
+          jumper('PARK_C', [34, 'D'], [33, 'D'], 0x8b8178, { stubA: 2.5, stubB: 2.5, lift: 1 }),
+          jumper('GND', [30, 'A'], [30, 'T-'], BLK, { lift: 2 }),
+          jumper('GND', [32, 'A'], [33, 'T-'], BLK, { lift: 2 }),
+
+          /* Emitters -> GND */
+          jumper('GND', [22, 'J'], [22, 'B-'], BLK, { lift: 2 }),
+          jumper('GND', [42, 'J'], [42, 'B-'], BLK, { lift: 2 }),
+
+          /* Left IR sensor (blue / green / yellow jumpers on the prototype) */
+          {
+            net: '+6V',
+            from: 'irL.VCC',
+            to: hole(3, 'B+'),
+            color: 0x16a34a,
+            stubA: 20,
+            stubB: 10,
+            lift: 6,
+            viaOffset: [4, 8, 6],
+          },
+          {
+            net: 'GND',
+            from: 'irL.GND',
+            to: hole(4, 'B-'),
+            color: 0x2563eb,
+            stubA: 23,
+            stubB: 10,
+            lift: 9,
+            viaOffset: [8, 12, 8],
+          },
+          {
+            net: 'IR_L',
+            from: 'irL.OUT',
+            to: hole(29, 'J'),
+            color: 0xeab308,
+            stubA: 26,
+            stubB: 12,
+            lift: 14,
+            viaOffset: [-6, 16, 10],
+            showBadge: true,
+          },
+
+          /* Right IR sensor (grey / red / orange jumpers on the prototype) */
+          {
+            net: '+6V',
+            from: 'irR.VCC',
+            to: hole(3, 'T+'),
+            color: RED,
+            stubA: 20,
+            stubB: 10,
+            lift: 8,
+            viaOffset: [-4, 10, 8],
+          },
+          {
+            net: 'GND',
+            from: 'irR.GND',
+            to: hole(4, 'T-'),
+            color: 0x8b8178,
+            stubA: 23,
+            stubB: 10,
+            lift: 11,
+            viaOffset: [-8, 14, 10],
+          },
+          {
+            net: 'IR_R',
+            from: 'irR.OUT',
+            to: hole(33, 'J'),
+            color: 0xf97316,
+            stubA: 26,
+            stubB: 12,
+            lift: 16,
+            viaOffset: [-14, 20, 12],
+            showBadge: true,
+          },
+
+          /* Motors: leads come up outside the tray wall and drop onto the board */
+          {
+            net: '+6V',
+            from: 'motorL.pos',
+            to: hole(18, 'B+'),
+            color: RED,
+            stubA: 6,
+            stubB: 12,
+            lift: 6,
+            viaA: [
+              [17, 4, -12],
+              [17, 58, -8],
+            ],
+          },
+          {
+            net: 'MOT_L-',
+            from: 'motorL.neg',
+            to: hole(21, 'J'),
+            color: BLK,
+            stubA: 6,
+            stubB: 12,
+            lift: 9,
+            viaA: [
+              [19, 6, -16],
+              [19, 66, -12],
+            ],
+            showBadge: true,
+          },
+          {
+            net: '+6V',
+            from: 'motorR.pos',
+            to: hole(47, 'B+'),
+            color: RED,
+            stubA: 6,
+            stubB: 12,
+            lift: 8,
+            viaA: [
+              [-17, 4, -12],
+              [-17, 58, -10],
+            ],
+          },
+          {
+            net: 'MOT_R-',
+            from: 'motorR.neg',
+            to: hole(41, 'J'),
+            color: BLK,
+            stubA: 6,
+            stubB: 12,
+            lift: 12,
+            viaA: [
+              [-19, 6, -16],
+              [-19, 66, -14],
+            ],
+            showBadge: true,
+          },
+        ];
+
+        const wireEntries = [];
+        const WIRE_RADIUS = 0.65;
+
+        WIRE_SPECS.forEach((spec) => {
+          const mat = makeMat({
+            color: spec.color,
+            roughness: 0.42,
+            metalness: 0.08,
+            transparent: true,
+            opacity: 1.0,
+          });
+          const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+          mesh.castShadow = true;
+          mesh.userData.wireNet = spec.net;
+          wireGroup.add(mesh);
+
+          let badge = null;
+          if (spec.showBadge) {
+            badge = createLabelSprite(spec.badgeText || spec.net, {
+              fontSize: 20,
+              padX: 8,
+              padY: 4,
+              scaleFactor: 0.1,
+              bg: 'rgba(15, 23, 42, 0.92)',
+              border: NET_DEFS[spec.net].hex,
+            });
+            badge.visible = false;
+            scene.add(badge);
+            netNameLabels.push({ sprite: badge, net: spec.net });
+          }
+          wireEntries.push({ spec, mesh, mat, badge });
+        });
+
+        /* Battery lead with barrel plug (2-core cable) */
+        const batCableMesh = new THREE.Mesh(
+          new THREE.BufferGeometry(),
+          makeMat({ color: 0x18181b, roughness: 0.6, metalness: 0.1 }),
+        );
+        batCableMesh.castShadow = true;
+        scene.add(batCableMesh);
+
+        const tmpA = new THREE.Vector3();
+        const tmpB = new THREE.Vector3();
+        const tmpDirA = new THREE.Vector3();
+        const tmpDirB = new THREE.Vector3();
+        const tmpQuat = new THREE.Quaternion();
+
+        // Works out the path of a wire between two anchors.
+        function buildWirePoints(spec) {
+          const a = anchors.get(spec.from);
+          const b = anchors.get(spec.to);
+          a.obj.getWorldPosition(tmpA);
+          b.obj.getWorldPosition(tmpB);
+          a.obj.getWorldQuaternion(tmpQuat);
+          tmpDirA.copy(a.exitDir).applyQuaternion(tmpQuat).normalize();
+          b.obj.getWorldQuaternion(tmpQuat);
+          tmpDirB.copy(b.exitDir).applyQuaternion(tmpQuat).normalize();
+
+          const p0 = tmpA.clone();
+          const p1 = tmpA.clone().addScaledVector(tmpDirA, spec.stubA || 8);
+          const pEnd = tmpB.clone();
+          const pPreEnd = tmpB.clone().addScaledVector(tmpDirB, spec.stubB || 8);
+          const lift = spec.lift || 6;
+
+          if (spec.viaA) {
+            const vias = spec.viaA.map((o) => p0.clone().add(V3(o[0], o[1], o[2])));
+            const last = vias[vias.length - 1];
+            const mid = last.clone().add(pPreEnd).multiplyScalar(0.5);
+            mid.y = Math.max(last.y, pPreEnd.y) + lift;
+            return [p0, p1].concat(vias, [mid, pPreEnd, pEnd]);
+          }
+
+          const mid = p1.clone().add(pPreEnd).multiplyScalar(0.5);
+          mid.y = Math.max(p1.y, pPreEnd.y) + lift;
+          if (spec.viaOffset) {
+            mid.x += spec.viaOffset[0];
+            mid.y = Math.max(p1.y, pPreEnd.y) + spec.viaOffset[1];
+            mid.z += spec.viaOffset[2];
+          }
+          const q1 = p1.clone().lerp(mid, 0.45);
+          q1.y = Math.max(q1.y, p1.y + lift * 0.45);
+          const q2 = mid.clone().lerp(pPreEnd, 0.55);
+          q2.y = Math.max(q2.y, pPreEnd.y + lift * 0.45);
+          return [p0, p1, q1, mid, q2, pPreEnd, pEnd];
+        }
+
+        // Redraws every wire after parts have moved.
+        function rebuildAllConnections() {
+          scene.updateMatrixWorld(true);
+
+          wireEntries.forEach((entry) => {
+            const pts = buildWirePoints(entry.spec);
+            const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.22);
+            const len = curve.getLength();
+            const segs = Math.max(20, Math.min(80, Math.round(len * 0.65)));
+            if (entry.mesh.geometry) entry.mesh.geometry.dispose();
+            entry.mesh.geometry = new THREE.TubeGeometry(curve, segs, WIRE_RADIUS, 8, false);
+            if (entry.badge) {
+              const mp = curve.getPointAt(0.5);
+              entry.badge.position.set(mp.x, mp.y + 5.5, mp.z);
+            }
+          });
+
+          const ba = anchors.get('battery.out').obj.getWorldPosition(new THREE.Vector3());
+          const bp = anchors.get('dcjack.plugTail').obj.getWorldPosition(new THREE.Vector3());
+          const cablePts = [
+            ba,
+            ba.clone().add(V3(0, 0, -7)),
+            V3((ba.x + bp.x) * 0.5 - 6, Math.max(ba.y, bp.y) + 5, (ba.z + bp.z) * 0.5),
+            bp.clone().add(V3(0, 0, 8)),
+            bp,
+          ];
+          if (batCableMesh.geometry) batCableMesh.geometry.dispose();
+          batCableMesh.geometry = new THREE.TubeGeometry(
+            new THREE.CatmullRomCurve3(cablePts),
+            32,
+            1.5,
+            10,
+            false,
+          );
+        }
+
+        rebuildAllConnections();
+
+        /* ================================================================
+         5. EXPLODE ANIMATION (SMOOTH EASING)
+         ================================================================ */
+        let targetExplode = 0;
+        let currentExplode = 0;
+
+        // Slow start, slow stop.
+        function easeInOutCubic(t) {
+          return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        // Moves every part between assembled (0) and pulled apart (1).
+        function applyExplode(t) {
+          const eased = easeInOutCubic(t);
+          components.forEach((comp) => {
+            comp.group.position.copy(comp.basePos).addScaledVector(comp.explodeOffset, eased);
+          });
+          rebuildAllConnections();
+        }
+
+        /* ================================================================
+         6. NET HIGHLIGHTING & VISIBILITY TOGGLES
+         ================================================================ */
+        let activeNet = '';
+        let showLabels = true;
+        let showWires = true;
+        let showNetNames = false;
+        let wireframeMode = false;
+
+        const netSelect = document.getElementById('netSelect');
+        const netPillsEl = document.getElementById('netPills');
+
+        Object.entries(NET_DEFS).forEach(([netName, def]) => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'net-pill';
+          pill.dataset.net = netName;
+          const sw = document.createElement('span');
+          sw.className = 'swatch';
+          sw.style.background = def.hex;
+          pill.appendChild(sw);
+          pill.appendChild(document.createTextNode(netName));
+          pill.addEventListener('click', () => setActiveNet(activeNet === netName ? '' : netName));
+          netPillsEl.appendChild(pill);
+        });
+
+        // Applies the display check boxes.
+        function updateVisibilityAndHighlight() {
+          componentLabels.forEach((sp) => {
+            sp.visible = showLabels;
+          });
+          pinLabels.forEach((sp) => {
+            sp.visible = showLabels;
+          });
+
+          wireEntries.forEach((entry) => {
+            entry.mesh.visible = showWires;
+            const matches = !activeNet || entry.spec.net === activeNet;
+
+            if (!activeNet) {
+              entry.mat.opacity = 1.0;
+              entry.mat.emissive.setHex(0x000000);
+              entry.mat.emissiveIntensity = 0;
+            } else if (matches) {
+              entry.mat.opacity = 1.0;
+              const glowHex = entry.spec.color === 0x1e293b ? 0x38bdf8 : entry.spec.color;
+              entry.mat.emissive.setHex(glowHex);
+              entry.mat.emissiveIntensity = 0.95;
+            } else {
+              entry.mat.opacity = 0.14;
+              entry.mat.emissive.setHex(0x000000);
+              entry.mat.emissiveIntensity = 0;
+            }
+          });
+
+          netNameLabels.forEach((item) => {
+            const netMatch = activeNet && item.net === activeNet;
+            item.sprite.visible = showWires && (showNetNames || netMatch);
+          });
+
+          netSelect.value = activeNet;
+          netPillsEl.querySelectorAll('.net-pill').forEach((p) => {
+            p.classList.toggle('active', p.dataset.net === activeNet);
+          });
+        }
+
+        // Highlights one net, or all of them.
+        function setActiveNet(net) {
+          activeNet = net || '';
+          updateVisibilityAndHighlight();
+        }
+
+        netSelect.addEventListener('change', () => setActiveNet(netSelect.value));
+        document.getElementById('clearNetBtn').addEventListener('click', () => setActiveNet(''));
+
+        document.getElementById('chkLabels').addEventListener('change', (e) => {
+          showLabels = e.target.checked;
+          updateVisibilityAndHighlight();
+        });
+        document.getElementById('chkWires').addEventListener('change', (e) => {
+          showWires = e.target.checked;
+          updateVisibilityAndHighlight();
+        });
+        document.getElementById('chkNetNames').addEventListener('change', (e) => {
+          showNetNames = e.target.checked;
+          updateVisibilityAndHighlight();
+        });
+        document.getElementById('chkWireframe').addEventListener('change', (e) => {
+          wireframeMode = e.target.checked;
+          allMeshMaterials.forEach((m) => {
+            m.wireframe = wireframeMode;
+          });
+        });
+
+        /* ================================================================
+         7. SIMULATION ENGINE (analog bang-bang line follower)
+         e   = robot lateral position relative to tape centre (+ = robot's left)
+         phi = heading relative to the tape (+ = nose toward robot's left)
+         ================================================================ */
+        const VS = 6.0; /* 4 x AA */
+        const VREF = (VS * 10) / (10 + 10); /* 10k over 10k = 3.0 V */
+        const V_IR_LOW = 0.1; /* reflection (light floor) */
+        const V_IR_HIGH = 5.9; /* no reflection (black tape), pulled up to VCC */
+        const V_BE_ON = 4.5; /* op-amp output HIGH, now free to swing: R3/R4 take the drop */
+        const I_B_ON = 31; /* mA = (4.5 - 0.8) / 120 ohm */
+        const V_CE_SAT = 0.4;
+        const V_FULL = 300; /* mm/s wheel rim speed with the transistor ON (nominal) */
+        const MOTOR_TAU = 0.14; /* s */
+        const TRACK_W = WHEEL_X * 2; /* 160 mm between wheel centres */
+        const SENSOR_AHEAD = SENSOR_Z - AXLE_Z; /* sensors lead the axle */
+        const TAPE_HALF = 25.4;
+
+        const simState = {
+          power: false,
+          rolling: true,
+          track: 'straight',
+          e: 0,
+          phi: 0,
+          s: 0,
+          vL: 0,
+          vR: 0,
+          lost: false,
+          L: { black: false, on: false },
+          R: { black: false, on: false },
+        };
+
+        // How sharply the open track bends at distance s.
+        function trackCurvature(s) {
+          if (simState.track === 'oval') {
+            /* two 800 mm straights joined by r = 300 mm semicircles: perimeter ~ 3.48 m, curving left */
+            const arc = Math.PI * 300;
+            const u = ((s % (1600 + 2 * arc)) + (1600 + 2 * arc)) % (1600 + 2 * arc);
+            if (u < 800) return 0;
+            if (u < 800 + arc) return 1 / 300;
+            if (u < 1600 + arc) return 0;
+            return 1 / 300;
+          }
+          if (simState.track === 'scurve') return Math.sin((s / 1500) * Math.PI * 2) / 380;
+          return 0;
+        }
+
+        const readoutBody = document.getElementById('readoutBody');
+        const RO_ROWS = [
+          ['see', 'Sensor sees'],
+          ['ir', 'IR OUT (IN−)'],
+          ['ref', 'Ref (IN+)'],
+          ['op', 'Op-amp OUT'],
+          ['ib', 'Base current'],
+          ['vm', 'Motor volts'],
+          ['spd', 'Wheel speed'],
+        ];
+        const ro = {};
+        RO_ROWS.forEach(([key, label]) => {
+          const tr = document.createElement('tr');
+          const th = document.createElement('td');
+          th.textContent = label;
+          th.style.fontFamily = 'var(--font-sans)';
+          th.style.color = 'var(--text-muted)';
+          tr.appendChild(th);
+          ['L', 'R'].forEach((ch) => {
+            const td = document.createElement('td');
+            td.style.fontWeight = '700';
+            tr.appendChild(td);
+            ro[`${key}_${ch}`] = td;
+          });
+          readoutBody.appendChild(tr);
+        });
+
+        const powerChip = document.getElementById('powerChip');
+        const actionChip = document.getElementById('actionChip');
+        const poseChip = document.getElementById('poseChip');
+        const simPowerBtn = document.getElementById('simPowerBtn');
+        const offsetSlider = document.getElementById('offsetSlider');
+        const offsetVal = document.getElementById('offsetVal');
+        const chkRolling = document.getElementById('chkRolling');
+
+        // What each sensor sees right now: tape or floor.
+        function readSensors() {
+          const lat = simState.e + SENSOR_AHEAD * Math.sin(simState.phi);
+          const c = Math.cos(simState.phi);
+          simState.L.black = Math.abs(lat + SENSOR_X * c) < TAPE_HALF;
+          simState.R.black = Math.abs(lat - SENSOR_X * c) < TAPE_HALF;
+          /* comparator: OUT HIGH when IN- (IR OUT) is below IN+ (4.0 V) */
+          simState.L.on = simState.power && !simState.L.black;
+          simState.R.on = simState.power && !simState.R.black;
+        }
+
+        // Moves the simulation forward by dt seconds.
+        function stepSim(dt) {
+          readSensors();
+          const k = Math.min(1, dt / MOTOR_TAU);
+          simState.vL += ((simState.L.on ? V_FULL : 0) - simState.vL) * k;
+          simState.vR += ((simState.R.on ? V_FULL : 0) - simState.vR) * k;
+
+          if (simState.rolling && !simState.lost) {
+            const v = (simState.vL + simState.vR) * 0.5;
+            simState.phi += ((simState.vR - simState.vL) / TRACK_W - v * trackCurvature(simState.s)) * dt;
+            simState.e += v * Math.sin(simState.phi) * dt;
+            simState.s += v * Math.cos(simState.phi) * dt;
+            if (floorTex) floorTex.offset.y -= (v * Math.cos(simState.phi) * dt) / 200;
+            if (Math.abs(simState.e) > 190 || Math.abs(simState.phi) > 1.45) {
+              simState.lost = true;
+              simState.power = false;
+            }
+          }
+        }
+
+        // Shows the simulated state on the 3D parts: wheels, sensor lights, robot position.
+        function applySimToScene(dt) {
+          trackGroup.rotation.y = -simState.phi;
+          trackGroup.position.set(
+            -simState.e * Math.cos(simState.phi),
+            0,
+            AXLE_Z - simState.e * Math.sin(simState.phi),
+          );
+
+          wheels.motorL.rotation.x += (simState.vL / WHEEL_R) * dt;
+          wheels.motorR.rotation.x += (simState.vR / WHEEL_R) * dt;
+
+          [
+            ['irL', simState.L],
+            ['irR', simState.R],
+          ].forEach(([id, st]) => {
+            const p = irParts[id];
+            p.pwrMat.emissiveIntensity = simState.power ? 1.8 : 0;
+            p.outMat.emissiveIntensity = simState.power && !st.black ? 1.8 : 0;
+            const col = st.black ? 0xef4444 : 0x22c55e;
+            p.beamMat.color.setHex(col);
+            p.spotMat.color.setHex(col);
+            p.beamMat.opacity = simState.power ? 0.3 : 0;
+            p.spotMat.opacity = simState.power ? 0.55 : 0;
+          });
+
+          /* barrel plug backs out of the jack when power is off */
+          const plugTarget = simState.power ? 0 : 9;
+          if (Math.abs(dcPlug.position.z - plugTarget) > 0.02) {
+            dcPlug.position.z += (plugTarget - dcPlug.position.z) * Math.min(1, dt * 12);
+            rebuildAllConnections();
+          }
+        }
+
+        // Copies the simulation state to the side panel.
+        function syncSimUI() {
+          const on = simState.power;
+          [
+            ['L', simState.L, simState.vL],
+            ['R', simState.R, simState.vR],
+          ].forEach(([ch, st, v]) => {
+            ro[`see_${ch}`].textContent = st.black ? 'BLACK' : 'white';
+            ro[`see_${ch}`].style.color = st.black ? 'var(--danger)' : 'var(--ok)';
+            ro[`ir_${ch}`].textContent = on ? `${(st.black ? V_IR_HIGH : V_IR_LOW).toFixed(1)} V` : '—';
+            ro[`ref_${ch}`].textContent = on ? `${VREF.toFixed(2)} V` : '—';
+            ro[`op_${ch}`].textContent = on ? (st.on ? `HIGH ${V_BE_ON.toFixed(1)} V` : 'LOW 0.0 V') : '—';
+            ro[`ib_${ch}`].textContent = on ? (st.on ? `≈${I_B_ON} mA` : '0 mA') : '—';
+            ro[`vm_${ch}`].textContent = on ? (st.on ? `${(VS - V_CE_SAT).toFixed(1)} V` : '0.0 V') : '—';
+            ro[`spd_${ch}`].textContent = `${Math.round(v)} mm/s`;
+          });
+
+          powerChip.textContent = on ? '6 V ON' : '6 V OFF';
+          powerChip.className = on ? 'chip ok' : 'chip';
+
+          let action = 'STOPPED';
+          let cls = 'chip';
+          if (simState.lost) {
+            action = 'LINE LOST — re-center';
+            cls = 'chip alarm';
+          } else if (on && simState.L.on && simState.R.on) {
+            action = 'STRAIGHT';
+            cls = 'chip ok';
+          } else if (on && simState.R.on) {
+            action = 'PIVOT LEFT (left motor off)';
+            cls = 'chip buzzer-pulse';
+          } else if (on && simState.L.on) {
+            action = 'PIVOT RIGHT (right motor off)';
+            cls = 'chip buzzer-pulse';
+          } else if (on) {
+            action = 'BOTH ON TAPE — stopped';
+            cls = 'chip alarm';
+          }
+          actionChip.textContent = action;
+          actionChip.className = cls;
+
+          poseChip.textContent = `offset ${simState.e.toFixed(1)} mm · ${((simState.phi * 180) / Math.PI).toFixed(1)}°`;
+          simPowerBtn.textContent = on ? 'Power OFF' : 'Power ON';
+          simPowerBtn.classList.toggle('btn-active', on);
+          simPowerBtn.classList.toggle('btn-primary', !on);
+
+          if (document.activeElement !== offsetSlider)
+            offsetSlider.value = String(Math.max(-70, Math.min(70, simState.e)));
+          offsetVal.textContent = `${simState.e.toFixed(1)} mm ${simState.e > 0.05 ? '(left)' : simState.e < -0.05 ? '(right)' : ''}`;
+        }
+
+        // Puts the robot back on the line.
+        function recenter() {
+          simState.e = 0;
+          simState.phi = 0;
+          simState.lost = false;
+        }
+
+        simPowerBtn.addEventListener('click', () => {
+          if (simState.lost) recenter();
+          simState.power = !simState.power;
+          syncSimUI();
+        });
+        document.getElementById('simNudgeLBtn').addEventListener('click', () => {
+          simState.e += 12;
+          simState.lost = false;
+        });
+        document.getElementById('simNudgeRBtn').addEventListener('click', () => {
+          simState.e -= 12;
+          simState.lost = false;
+        });
+        document.getElementById('simResetBtn').addEventListener('click', () => {
+          recenter();
+          syncSimUI();
+        });
+        document.getElementById('trackSelect').addEventListener('change', (ev) => {
+          simState.track = ev.target.value;
+          simState.s = 0;
+          recenter();
+        });
+        chkRolling.addEventListener('change', (ev) => {
+          simState.rolling = ev.target.checked;
+          if (!simState.rolling) simState.phi = 0;
+        });
+        offsetSlider.addEventListener('input', (ev) => {
+          simState.e = parseFloat(ev.target.value);
+          simState.lost = false;
+          if (!simState.rolling) simState.phi = 0;
+        });
+
+        readSensors();
+        syncSimUI();
+
+        /* ================================================================
+         8. INTERACTION: RAYCASTING, HOVER TOOLTIP & COMPONENT INSPECTOR
+         ================================================================ */
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+        const tooltipEl = document.getElementById('tooltip');
+        const ttNameEl = document.getElementById('ttName');
+        const ttRoleEl = document.getElementById('ttRole');
+        const inspectorEl = document.getElementById('inspector');
+        const inspTitleEl = document.getElementById('inspTitle');
+        const inspRoleEl = document.getElementById('inspRole');
+        const inspSpecsEl = document.getElementById('inspSpecs');
+        const inspNetsEl = document.getElementById('inspNets');
+
+        let hoveredCompId = null;
+        let selectedCompId = null;
+
+        // Makes one part glow.
+        function setComponentHighlight(compId, intensity) {
+          if (!compId) return;
+          const comp = components.get(compId);
+          if (!comp) return;
+          comp.meshes.forEach((m) => {
+            const mats = Array.isArray(m.material) ? m.material : [m.material];
+            mats.forEach((mat) => {
+              if (mat && mat.emissive && !mat.userData.keepEmissive) {
+                mat.emissive.setHex(intensity > 0 ? 0x0284c7 : 0x000000);
+                mat.emissiveIntensity = intensity;
+              }
+            });
+          });
+        }
+
+        // Dims everything that is not on the chosen net.
+        function refreshHighlights() {
+          components.forEach((c) => setComponentHighlight(c.id, 0));
+          if (selectedCompId) setComponentHighlight(selectedCompId, 0.25);
+          if (hoveredCompId) setComponentHighlight(hoveredCompId, 0.35);
+        }
+
+        // Shows the details and nets of the clicked part.
+        function openInspector(compId) {
+          const comp = components.get(compId);
+          if (!comp) return;
+          selectedCompId = compId;
+          refreshHighlights();
+
+          inspTitleEl.textContent = comp.name;
+          inspRoleEl.textContent = comp.role;
+
+          inspSpecsEl.innerHTML = '';
+          comp.specs.forEach((s) => {
+            const li = document.createElement('li');
+            li.textContent = s;
+            inspSpecsEl.appendChild(li);
+          });
+
+          inspNetsEl.innerHTML = '';
+          if (comp.nets.length === 0) {
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td colspan="2" style="color: var(--text-muted);">No electrical nets connected (mechanical / fluid component).</td>';
+            inspNetsEl.appendChild(tr);
+          } else {
+            comp.nets.forEach((n) => {
+              const tr = document.createElement('tr');
+              const isNet = !!NET_DEFS[n.net];
+              if (isNet) {
+                tr.className = 'clickable';
+                tr.addEventListener('click', () => setActiveNet(n.net));
+              }
+              const td1 = document.createElement('td');
+              td1.style.fontFamily = 'var(--font-mono)';
+              td1.style.fontWeight = '700';
+              td1.textContent = n.net;
+              const td2 = document.createElement('td');
+              td2.textContent = n.desc;
+              tr.appendChild(td1);
+              tr.appendChild(td2);
+              inspNetsEl.appendChild(tr);
+            });
+          }
+
+          inspectorEl.classList.add('open');
+        }
+
+        // Hides the part details.
+        function closeInspector() {
+          inspectorEl.classList.remove('open');
+          selectedCompId = null;
+          refreshHighlights();
+        }
+        document.getElementById('closeInspectorBtn').addEventListener('click', closeInspector);
+
+        // Finds the part under the pointer.
+        function pickComponent(clientX, clientY) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(interactiveMeshes, false);
+          for (let i = 0; i < hits.length; i++) {
+            const cid = hits[i].object.userData.componentId;
+            const comp = components.get(cid);
+            if (comp && comp.group.visible) return comp;
+          }
+          return null;
+        }
+
+        let downX = 0;
+        let downY = 0;
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+          downX = e.clientX;
+          downY = e.clientY;
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          const comp = pickComponent(e.clientX, e.clientY);
+          if (comp) {
+            if (hoveredCompId !== comp.id) {
+              hoveredCompId = comp.id;
+              refreshHighlights();
+            }
+            ttNameEl.textContent = comp.name;
+            ttRoleEl.textContent = comp.role;
+            tooltipEl.style.display = 'block';
+            const tx = Math.min(window.innerWidth - 255, e.clientX + 14);
+            const ty = Math.min(window.innerHeight - 90, e.clientY + 14);
+            tooltipEl.style.left = `${tx}px`;
+            tooltipEl.style.top = `${ty}px`;
+          } else {
+            if (hoveredCompId !== null) {
+              hoveredCompId = null;
+              refreshHighlights();
+            }
+            tooltipEl.style.display = 'none';
+          }
+        });
+
+        renderer.domElement.addEventListener('pointerleave', () => {
+          hoveredCompId = null;
+          refreshHighlights();
+          tooltipEl.style.display = 'none';
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+          const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+          if (moved > 6) return;
+          const comp = pickComponent(e.clientX, e.clientY);
+          if (comp) {
+            openInspector(comp.id);
+            if (e.pointerType === 'touch') {
+              ttNameEl.textContent = comp.name;
+              ttRoleEl.textContent = comp.role;
+              tooltipEl.style.display = 'block';
+              tooltipEl.style.left = '12px';
+              tooltipEl.style.top = '66px';
+              setTimeout(() => {
+                tooltipEl.style.display = 'none';
+              }, 2400);
+            }
+          }
+        });
+
+        /* ================================================================
+         9. UI CONTROLS: EXPLODE, RESET VIEW, RESPONSIVE DRAWER
+         ================================================================ */
+        const explodeSlider = document.getElementById('explodeSlider');
+        const explodeValEl = document.getElementById('explodeVal');
+        explodeSlider.addEventListener('input', (e) => {
+          const pct = parseFloat(e.target.value);
+          targetExplode = pct / 100;
+          explodeValEl.textContent = `${Math.round(pct)}%`;
+        });
+
+        document.getElementById('resetViewBtn').addEventListener('click', () => {
+          camera.position.copy(DEFAULT_CAM_POS);
+          controls.target.copy(DEFAULT_TARGET);
+          controls.update();
+        });
+
+        const controlsDrawer = document.getElementById('controls');
+        const toggleDrawerBtn = document.getElementById('toggleDrawerBtn');
+        if (window.innerWidth <= 720) {
+          controlsDrawer.classList.add('collapsed');
+        }
+        toggleDrawerBtn.addEventListener('click', () => {
+          controlsDrawer.classList.toggle('collapsed');
+        });
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* ================================================================
+         10. ANIMATION LOOP
+         ================================================================ */
+        let lastTime = performance.now();
+        let lastUiSync = 0;
+
+        // Runs once per frame: simulate, move, draw.
+        function animate(now) {
+          requestAnimationFrame(animate);
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          if (Math.abs(currentExplode - targetExplode) > 0.0004) {
+            currentExplode += (targetExplode - currentExplode) * Math.min(1, dt * 10);
+            if (Math.abs(currentExplode - targetExplode) <= 0.0004) currentExplode = targetExplode;
+            applyExplode(currentExplode);
+          }
+
+          /* integrate in small sub-steps so the bang-bang switching stays crisp */
+          const sub = 4;
+          for (let i = 0; i < sub; i++) stepSim(dt / sub);
+          applySimToScene(dt);
+
+          if (now - lastUiSync > 90) {
+            syncSimUI();
+            lastUiSync = now;
+          }
+
+          controls.update();
+          renderer.render(scene, camera);
+        }
+
+        updateVisibilityAndHighlight();
+        requestAnimationFrame(animate);
+        window.__robot = { simState, components, anchors, wireEntries };
+      })();
+    </script>
+  </body>
+</html>

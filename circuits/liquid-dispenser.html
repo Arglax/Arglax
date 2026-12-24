@@ -1,0 +1,3886 @@
+<!doctype html>
+<!--
+  Liquid Dispenser: 3D circuit model
+  A 3D model of a programmable liquid dispenser. Turn it, pull it apart, follow one net at a time, and run the pump.
+
+  Made by Arglax. https://github.com/Arglax
+  Copyright (c) 2026 Arglax
+
+  In this file:
+    - Page styles, with light and dark colors
+    - Side panel: exploded view, net highlight, simulation, wire legend
+    - Scene, camera and lights
+    - Every part, built from simple shapes at real size
+    - Wires, drawn between named anchor points on the parts
+    - Highlighting, exploded view and the part inspector
+    - Simulation and the animation loop
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Liquid Dispenser: 3D circuit model</title>
+    <meta name="author" content="Arglax" />
+    <meta
+      name="description"
+      content="A 3D model of a programmable liquid dispenser. Turn it, pull it apart, follow one net at a time, and run the pump."
+    />
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <style>
+      :root {
+        --bg: #eef2f7;
+        --panel-bg: rgba(255, 255, 255, 0.92);
+        --panel-solid: #ffffff;
+        --panel-border: rgba(15, 23, 42, 0.14);
+        --text: #0f172a;
+        --text-muted: #475569;
+        --accent: #0284c7;
+        --accent-soft: rgba(2, 132, 199, 0.12);
+        --accent-fg: #ffffff;
+        --surface: #f8fafc;
+        --surface-hover: #e2e8f0;
+        --ok: #15803d;
+        --ok-bg: rgba(21, 128, 61, 0.14);
+        --danger: #dc2626;
+        --danger-bg: rgba(220, 38, 38, 0.16);
+        --warn: #b45309;
+        --warn-bg: rgba(245, 158, 11, 0.16);
+        --shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+        --radius: 10px;
+        --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1120;
+          --panel-bg: rgba(15, 23, 42, 0.9);
+          --panel-solid: #0f172a;
+          --panel-border: rgba(148, 163, 184, 0.22);
+          --text: #f1f5f9;
+          --text-muted: #94a3b8;
+          --accent: #38bdf8;
+          --accent-soft: rgba(56, 189, 248, 0.16);
+          --accent-fg: #082f49;
+          --surface: #1e293b;
+          --surface-hover: #334155;
+          --ok: #4ade80;
+          --ok-bg: rgba(74, 222, 128, 0.16);
+          --danger: #f87171;
+          --danger-bg: rgba(248, 113, 113, 0.2);
+          --warn: #fbbf24;
+          --warn-bg: rgba(251, 191, 36, 0.16);
+          --shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        line-height: 1.4;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #viewport {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      #viewport:active {
+        cursor: grabbing;
+      }
+
+      .panel {
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+
+      #topBar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        max-width: calc(100vw - 20px);
+      }
+
+      #topBar h1 {
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #topBar .subtitle {
+        font-size: 11px;
+        color: var(--text-muted);
+        display: block;
+      }
+
+      .icon-btn {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--panel-border);
+        border-radius: 7px;
+        padding: 5px 9px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .icon-btn:hover {
+        background: var(--surface-hover);
+      }
+
+      #controls {
+        position: fixed;
+        top: 64px;
+        left: 10px;
+        bottom: 10px;
+        width: 312px;
+        max-width: calc(100vw - 20px);
+        z-index: 25;
+        overflow-y: auto;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition:
+          transform 0.22s ease,
+          opacity 0.22s ease;
+      }
+
+      #controls.collapsed {
+        transform: translateX(calc(-100% - 20px));
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .section {
+        border-top: 1px solid var(--panel-border);
+        padding-top: 10px;
+      }
+      .section:first-child {
+        border-top: none;
+        padding-top: 0;
+      }
+
+      .section-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      input[type='range'] {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      select {
+        width: 100%;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--panel-border);
+        border-radius: 7px;
+        padding: 6px 8px;
+        font-family: var(--font-sans);
+        font-size: 12px;
+      }
+
+      .btn {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--panel-border);
+        border-radius: 7px;
+        padding: 6px 10px;
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          transform 0.08s ease,
+          background 0.15s ease,
+          border-color 0.15s ease;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--surface-hover);
+      }
+      .btn:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: var(--accent-fg);
+        border-color: transparent;
+      }
+      .btn-primary:hover:not(:disabled) {
+        filter: brightness(1.08);
+        background: var(--accent);
+      }
+      .btn-active {
+        background: var(--ok);
+        color: #ffffff;
+        border-color: transparent;
+      }
+      .btn-active:hover:not(:disabled) {
+        background: var(--ok);
+        filter: brightness(1.06);
+      }
+      .btn-danger {
+        background: var(--danger-bg);
+        color: var(--danger);
+        border-color: rgba(220, 38, 38, 0.35);
+      }
+      .btn-danger.armed {
+        background: var(--danger);
+        color: #ffffff;
+        border-color: transparent;
+      }
+
+      .sim-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 8px;
+      }
+
+      .readout-box {
+        background: var(--surface);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 10px;
+        margin-top: 6px;
+      }
+      .readout-label {
+        color: var(--text-muted);
+        font-size: 10px;
+        font-family: var(--font-sans);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .readout-val {
+        font-weight: 700;
+        font-size: 13px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+        align-items: center;
+      }
+
+      .chip {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 3px 7px;
+        border-radius: 999px;
+        border: 1px solid var(--panel-border);
+        background: var(--surface);
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .chip.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+        border-color: rgba(21, 128, 61, 0.35);
+      }
+      .chip.alarm {
+        background: var(--danger);
+        color: #ffffff;
+        border-color: transparent;
+        animation: pulseAlarm 0.7s infinite alternate;
+      }
+      .chip.buzzer-pulse {
+        background: var(--warn-bg);
+        color: var(--warn);
+        border-color: rgba(245, 158, 11, 0.5);
+        animation: pulseBuzzer 0.45s infinite alternate;
+      }
+
+      @keyframes pulseAlarm {
+        from {
+          opacity: 1;
+          transform: scale(1);
+        }
+        to {
+          opacity: 0.72;
+          transform: scale(1.04);
+        }
+      }
+      @keyframes pulseBuzzer {
+        from {
+          transform: scale(1);
+          box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5);
+        }
+        to {
+          transform: scale(1.06);
+          box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.35);
+        }
+      }
+
+      .check-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+      .check-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .check-item input {
+        accent-color: var(--accent);
+        width: 14px;
+        height: 14px;
+        cursor: pointer;
+      }
+
+      .net-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 6px;
+      }
+      .net-pill {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        padding: 3px 6px;
+        border-radius: 5px;
+        border: 1px solid var(--panel-border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .net-pill.active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        font-weight: 700;
+      }
+      .swatch {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        display: inline-block;
+        border: 1px solid rgba(100, 116, 139, 0.65);
+        flex-shrink: 0;
+      }
+
+      .legend-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      .legend-table td {
+        padding: 3px 4px;
+        border-bottom: 1px solid var(--panel-border);
+        vertical-align: middle;
+      }
+      .legend-table tr:last-child td {
+        border-bottom: none;
+      }
+      .wire-bar {
+        width: 24px;
+        height: 5px;
+        border-radius: 2px;
+        display: inline-block;
+        vertical-align: middle;
+        border: 1px solid rgba(100, 116, 139, 0.5);
+      }
+
+      .safety-note {
+        margin-top: 8px;
+        padding: 8px 9px;
+        border-radius: 7px;
+        background: var(--danger-bg);
+        border: 1px solid rgba(220, 38, 38, 0.35);
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--text);
+      }
+      .safety-note strong {
+        color: var(--danger);
+      }
+
+      #inspector {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        width: 320px;
+        max-width: calc(100vw - 20px);
+        max-height: calc(100vh - 20px);
+        z-index: 30;
+        overflow-y: auto;
+        padding: 13px;
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #inspector.open {
+        display: flex;
+      }
+      #inspector h2 {
+        font-size: 15px;
+        font-weight: 700;
+        padding-right: 26px;
+      }
+      #inspector .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        border: 1px solid var(--panel-border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      #inspector .role-text {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .spec-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11.5px;
+      }
+      .spec-list li {
+        padding: 4px 7px;
+        border-radius: 6px;
+        background: var(--surface);
+        border: 1px solid var(--panel-border);
+      }
+      .net-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      .net-table th,
+      .net-table td {
+        text-align: left;
+        padding: 5px 5px;
+        border-bottom: 1px solid var(--panel-border);
+      }
+      .net-table tr.clickable:hover {
+        background: var(--accent-soft);
+        cursor: pointer;
+      }
+
+      #tooltip {
+        position: fixed;
+        z-index: 40;
+        pointer-events: none;
+        padding: 7px 10px;
+        max-width: 240px;
+        display: none;
+        font-size: 11.5px;
+      }
+      #tooltip .tt-name {
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+      #tooltip .tt-role {
+        color: var(--text-muted);
+        font-size: 11px;
+      }
+
+      #hintBar {
+        position: fixed;
+        bottom: 10px;
+        right: 10px;
+        z-index: 20;
+        padding: 6px 10px;
+        font-size: 11px;
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      @media (max-width: 720px) {
+        #controls {
+          width: calc(100vw - 20px);
+          max-height: 62vh;
+          top: 60px;
+          bottom: auto;
+        }
+        #inspector {
+          top: auto;
+          bottom: 10px;
+          right: 10px;
+          left: 10px;
+          width: auto;
+          max-height: 48vh;
+        }
+        #hintBar {
+          display: none;
+        }
+      }
+      #topBar > div {
+        min-width: 0;
+      }
+      @media (max-width: 600px) {
+        #topBar .subtitle {
+          display: none;
+        }
+        #topBar .icon-btn {
+          padding: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewport"></div>
+
+    <div id="topBar" class="panel">
+      <a class="icon-btn" href="./" style="text-decoration: none" aria-label="Back to all circuits">Back</a>
+      <button id="toggleDrawerBtn" class="icon-btn" type="button" aria-label="Toggle controls">
+        Controls
+      </button>
+      <div>
+        <h1>Liquid Dispenser — 3D Circuit CAD</h1>
+        <span class="subtitle">Arduino Uno R3 · L298N · 16×2 I2C LCD · 12 V Peristaltic Pump</span>
+      </div>
+      <button id="resetViewBtn" class="icon-btn" type="button">Reset View</button>
+    </div>
+
+    <aside id="controls" class="panel" aria-label="Circuit controls">
+      <div class="section">
+        <div class="section-title">
+          <span>Exploded View</span>
+          <span id="explodeVal" style="font-family: var(--font-mono); color: var(--text)">0%</span>
+        </div>
+        <input
+          id="explodeSlider"
+          type="range"
+          min="0"
+          max="100"
+          step="0.5"
+          value="0"
+          aria-label="Explode percentage"
+        />
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>Net Highlight</span>
+          <button id="clearNetBtn" class="btn" type="button" style="padding: 2px 6px; font-size: 10.5px">
+            All
+          </button>
+        </div>
+        <select id="netSelect" aria-label="Select net to highlight">
+          <option value="">Show all nets</option>
+          <option value="12V+">12V+ (Adapter + → L298N 12V)</option>
+          <option value="GND">GND (Common Ground Bus)</option>
+          <option value="5V">5V (Uno 5V → Breadboard 5V → LCD VCC)</option>
+          <option value="IN1/D9">IN1/D9 (Uno D9 → L298N IN1)</option>
+          <option value="IN2/D8">IN2/D8 (Uno D8 → L298N IN2)</option>
+          <option value="MANUAL/D2">MANUAL/D2 (Uno D2 → MANUAL)</option>
+          <option value="SELECT/D3">SELECT/D3 (Uno D3 → SELECT)</option>
+          <option value="GO/D4">GO/D4 (Uno D4 → GO)</option>
+          <option value="BUZZER/D6">BUZZER/D6 (Uno D6 → Buzzer +)</option>
+          <option value="I2C SDA/A4">I2C SDA/A4 (Uno A4 → LCD SDA)</option>
+          <option value="I2C SCL/A5">I2C SCL/A5 (Uno A5 → LCD SCL)</option>
+          <option value="MOTOR+">MOTOR+ (L298N OUT1 → Pump +)</option>
+          <option value="MOTOR-">MOTOR- (L298N OUT2 → Pump −)</option>
+        </select>
+        <div id="netPills" class="net-pills"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>Simulation</span>
+          <label class="check-item" style="font-size: 11px; text-transform: none; letter-spacing: 0">
+            <input id="simToggle" type="checkbox" checked />
+            <span>Enabled</span>
+          </label>
+        </div>
+        <div class="readout-box">
+          <div>
+            <div class="readout-label">Preset Volume</div>
+            <div id="presetReadout" class="readout-val">10 mL</div>
+          </div>
+          <div>
+            <div class="readout-label">Scale (0.01 g)</div>
+            <div id="scaleReadout" class="readout-val">0.00 g</div>
+          </div>
+          <div>
+            <div class="readout-label">Run Timer</div>
+            <div id="timerReadout" class="readout-val">0.0 s</div>
+          </div>
+          <div>
+            <div class="readout-label">LCD State</div>
+            <div id="lcdStateReadout" class="readout-val">Idle</div>
+          </div>
+        </div>
+
+        <div class="chips">
+          <span id="logicChip" class="chip">IN1 LOW / IN2 LOW</span>
+          <span id="alarmChip" class="chip alarm" style="display: none">ALARM</span>
+          <span id="buzzerChip" class="chip" style="display: none">🔔 BUZZER</span>
+        </div>
+
+        <div class="sim-grid">
+          <button
+            id="simManualBtn"
+            class="btn"
+            type="button"
+            title="Run pump manually, or press during GO for E-STOP"
+          >
+            MANUAL
+          </button>
+          <button
+            id="simSelectBtn"
+            class="btn"
+            type="button"
+            title="Cycle preset volume (2, 5, 10, 15, 20 mL)"
+          >
+            SELECT
+          </button>
+          <button
+            id="simGoBtn"
+            class="btn btn-primary"
+            type="button"
+            title="Dispense selected volume at 0.80 mL/s"
+          >
+            GO
+          </button>
+        </div>
+
+        <div class="row" style="margin-top: 6px">
+          <select id="faultSelect" aria-label="Select fault to simulate" style="flex: 1.25">
+            <option value="MAX RUNTIME">MAX RUNTIME (30 s)</option>
+            <option value="E-STOP">E-STOP (MANUAL in GO)</option>
+          </select>
+          <button
+            id="simFaultBtn"
+            class="btn btn-danger"
+            type="button"
+            style="flex: 0.95; white-space: nowrap"
+          >
+            Trigger fault
+          </button>
+        </div>
+        <div class="row" style="margin-top: 6px">
+          <button
+            id="simResetCupBtn"
+            class="btn"
+            type="button"
+            style="flex: 1"
+            title="Empty collection cup and refill reservoir"
+          >
+            Refill / Tare
+          </button>
+        </div>
+        <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 5px">
+          Rate: 0.80 mL/s · Max runtime: 30 s · Press MANUAL during GO for E-STOP.
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>Visibility &amp; Display</span></div>
+        <div class="check-list">
+          <label class="check-item"
+            ><input id="chkLabels" type="checkbox" checked /><span>Show labels</span></label
+          >
+          <label class="check-item"
+            ><input id="chkWires" type="checkbox" checked /><span>Show wires</span></label
+          >
+          <label class="check-item"
+            ><input id="chkNetNames" type="checkbox" /><span>Show net names</span></label
+          >
+          <label class="check-item"
+            ><input id="chkWireframe" type="checkbox" /><span>Wireframe mode</span></label
+          >
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>Wire Legend</span></div>
+        <table class="legend-table">
+          <tr>
+            <td><span class="wire-bar" style="background: #dc2626"></span></td>
+            <td><strong>Red</strong></td>
+            <td>12 V (+), 5 V rail / LCD VCC, Motor (+)</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #1e293b"></span></td>
+            <td><strong>Black</strong></td>
+            <td>GND (common / rails / LCD) &amp; Motor (−)</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #16a34a"></span></td>
+            <td><strong>Green</strong></td>
+            <td>Arduino D9 → L298N IN1</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #eab308"></span></td>
+            <td><strong>Yellow</strong></td>
+            <td>Arduino D8 → L298N IN2</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #2563eb"></span></td>
+            <td><strong>Blue</strong></td>
+            <td>Buttons D2 / D3 / D4</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #f97316"></span></td>
+            <td><strong>Orange</strong></td>
+            <td>Buzzer (+) on D6</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #f8fafc"></span></td>
+            <td><strong>White</strong></td>
+            <td>I2C SDA (Arduino A4 → LCD SDA)</td>
+          </tr>
+          <tr>
+            <td><span class="wire-bar" style="background: #94a3b8"></span></td>
+            <td><strong>Grey</strong></td>
+            <td>I2C SCL (Arduino A5 → LCD SCL)</td>
+          </tr>
+        </table>
+        <div class="safety-note">
+          <strong>Safety:</strong> Common ground required; never connect the L298N 5 V terminal to the Uno 5 V
+          pin while on USB.
+        </div>
+      </div>
+    </aside>
+
+    <aside id="inspector" class="panel" aria-label="Component inspector">
+      <button id="closeInspectorBtn" class="close-btn" type="button" aria-label="Close inspector">×</button>
+      <h2 id="inspTitle">Component</h2>
+      <p id="inspRole" class="role-text"></p>
+      <div>
+        <div class="section-title" style="margin-bottom: 5px">Specifications</div>
+        <ul id="inspSpecs" class="spec-list"></ul>
+      </div>
+      <div>
+        <div class="section-title" style="margin-bottom: 5px">Connected Nets (click to highlight)</div>
+        <table class="net-table">
+          <thead>
+            <tr>
+              <th>Net</th>
+              <th>Connection</th>
+            </tr>
+          </thead>
+          <tbody id="inspNets"></tbody>
+        </table>
+      </div>
+    </aside>
+
+    <div id="tooltip" class="panel">
+      <div id="ttName" class="tt-name"></div>
+      <div id="ttRole" class="tt-role"></div>
+    </div>
+
+    <div id="hintBar" class="panel">
+      Drag to orbit · Right-drag to pan · Scroll / pinch to zoom · Click any part to inspect
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        if (typeof THREE === 'undefined') {
+          document.body.innerHTML =
+            '<div style="padding:24px;font-family:sans-serif;">Three.js failed to load from jsDelivr CDN. Please check network access and reload.</div>';
+          return;
+        }
+
+        /* Orbit controls: drag to turn, right-drag to pan, scroll or pinch to zoom */
+        if (typeof THREE.OrbitControls !== 'function') {
+          THREE.OrbitControls = function FallbackOrbitControls(camera, domElement) {
+            this.object = camera;
+            this.domElement = domElement;
+            this.target = new THREE.Vector3();
+            this.enableDamping = true;
+            this.dampingFactor = 0.08;
+            this.minDistance = 80;
+            this.maxDistance = 1200;
+            this.minPolarAngle = 0.08;
+            this.maxPolarAngle = Math.PI * 0.49;
+
+            const spherical = new THREE.Spherical();
+            const sphericalDelta = new THREE.Spherical();
+            const panOffset = new THREE.Vector3();
+            const offset = new THREE.Vector3();
+            let scale = 1;
+
+            const pointers = new Map();
+            let prevMid = null;
+            let prevDist = null;
+            let mode = 'none';
+
+            const rotateLeft = (angle) => {
+              sphericalDelta.theta -= angle;
+            };
+            const rotateUp = (angle) => {
+              sphericalDelta.phi -= angle;
+            };
+            const pan = (dx, dy) => {
+              const el = domElement;
+              const dist = camera.position.distanceTo(this.target);
+              const fovRad = (camera.fov * Math.PI) / 180;
+              const targetHeight = 2 * Math.tan(fovRad / 2) * dist;
+              const factor = targetHeight / Math.max(1, el.clientHeight);
+              const vX = new THREE.Vector3()
+                .setFromMatrixColumn(camera.matrix, 0)
+                .multiplyScalar(-dx * factor);
+              const vY = new THREE.Vector3()
+                .setFromMatrixColumn(camera.matrix, 1)
+                .multiplyScalar(dy * factor);
+              panOffset.add(vX).add(vY);
+            };
+
+            const onPointerDown = (e) => {
+              pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
+              if (pointers.size === 1) {
+                mode = e.button === 2 || e.button === 1 || e.shiftKey ? 'pan' : 'orbit';
+                prevMid = { x: e.clientX, y: e.clientY };
+              } else if (pointers.size === 2) {
+                mode = 'pinch';
+                const pts = Array.from(pointers.values());
+                prevMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+                prevDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+              }
+            };
+
+            const onPointerMove = (e) => {
+              if (!pointers.has(e.pointerId)) return;
+              pointers.set(e.pointerId, {
+                x: e.clientX,
+                y: e.clientY,
+                button: pointers.get(e.pointerId).button,
+              });
+              if (pointers.size === 1 && prevMid) {
+                const dx = e.clientX - prevMid.x;
+                const dy = e.clientY - prevMid.y;
+                if (mode === 'orbit') {
+                  rotateLeft((2 * Math.PI * dx) / Math.max(1, domElement.clientHeight));
+                  rotateUp((2 * Math.PI * dy) / Math.max(1, domElement.clientHeight));
+                } else if (mode === 'pan') {
+                  pan(dx, dy);
+                }
+                prevMid = { x: e.clientX, y: e.clientY };
+              } else if (pointers.size === 2) {
+                const pts = Array.from(pointers.values());
+                const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                if (prevMid) pan(mid.x - prevMid.x, mid.y - prevMid.y);
+                if (prevDist && dist > 1) scale *= prevDist / dist;
+                prevMid = mid;
+                prevDist = dist;
+              }
+            };
+
+            const onPointerUp = (e) => {
+              pointers.delete(e.pointerId);
+              if (pointers.size === 1) {
+                const pt = Array.from(pointers.values())[0];
+                prevMid = { x: pt.x, y: pt.y };
+                mode = 'orbit';
+                prevDist = null;
+              } else {
+                prevMid = null;
+                prevDist = null;
+                mode = 'none';
+              }
+            };
+
+            const onWheel = (e) => {
+              e.preventDefault();
+              scale *= e.deltaY > 0 ? 1.09 : 0.917;
+            };
+
+            const onContextMenu = (e) => e.preventDefault();
+
+            domElement.addEventListener('pointerdown', onPointerDown);
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
+            domElement.addEventListener('wheel', onWheel, { passive: false });
+            domElement.addEventListener('contextmenu', onContextMenu);
+
+            this.update = () => {
+              offset.copy(camera.position).sub(this.target);
+              spherical.setFromVector3(offset);
+              const damp = this.enableDamping ? this.dampingFactor : 1;
+              spherical.theta += sphericalDelta.theta * damp;
+              spherical.phi += sphericalDelta.phi * damp;
+              spherical.phi = Math.max(this.minPolarAngle, Math.min(this.maxPolarAngle, spherical.phi));
+              spherical.radius = Math.max(
+                this.minDistance,
+                Math.min(
+                  this.maxDistance,
+                  spherical.radius * (1 + (scale - 1) * (this.enableDamping ? 0.35 : 1)),
+                ),
+              );
+              this.target.addScaledVector(panOffset, damp);
+              offset.setFromSpherical(spherical);
+              camera.position.copy(this.target).add(offset);
+              camera.lookAt(this.target);
+              if (this.enableDamping) {
+                sphericalDelta.theta *= 1 - damp;
+                sphericalDelta.phi *= 1 - damp;
+                panOffset.multiplyScalar(1 - damp);
+                scale = 1 + (scale - 1) * 0.65;
+              } else {
+                sphericalDelta.set(0, 0, 0);
+                panOffset.set(0, 0, 0);
+                scale = 1;
+              }
+            };
+          };
+        }
+
+        /* ================================================================
+         1. SCENE, CAMERA, RENDERER, LIGHTING & THEME
+         ================================================================ */
+        const container = document.getElementById('viewport');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 3000);
+        const DEFAULT_CAM_POS = new THREE.Vector3(-42, 290, 365);
+        const DEFAULT_TARGET = new THREE.Vector3(-6, 24, 6);
+        camera.position.copy(DEFAULT_CAM_POS);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 85;
+        controls.maxDistance = 1100;
+        controls.maxPolarAngle = Math.PI * 0.49;
+        controls.target.copy(DEFAULT_TARGET);
+        controls.update();
+
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+        dirLight.position.set(180, 320, 210);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.set(2048, 2048);
+        dirLight.shadow.camera.left = -360;
+        dirLight.shadow.camera.right = 260;
+        dirLight.shadow.camera.top = 240;
+        dirLight.shadow.camera.bottom = -240;
+        dirLight.shadow.camera.near = 60;
+        dirLight.shadow.camera.far = 900;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+        fillLight.position.set(-220, 140, -180);
+        scene.add(fillLight);
+
+        let gridHelper = null;
+        const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+
+        // Matches the scene colors to light or dark mode.
+        function applyTheme() {
+          const isDark = darkMedia.matches;
+          scene.background = new THREE.Color(isDark ? 0x0b1120 : 0xeef2f7);
+          if (gridHelper) scene.remove(gridHelper);
+          gridHelper = new THREE.GridHelper(
+            900,
+            45,
+            isDark ? 0x334155 : 0x94a3b8,
+            isDark ? 0x1e293b : 0xcbd5e1,
+          );
+          gridHelper.position.y = -0.2;
+          scene.add(gridHelper);
+        }
+        applyTheme();
+        if (darkMedia.addEventListener) darkMedia.addEventListener('change', applyTheme);
+
+        /* ================================================================
+         2. REGISTRIES & PROCEDURAL HELPERS
+         ================================================================ */
+        const components = new Map();
+        const anchors = new Map();
+        const allMeshMaterials = new Set();
+        const componentLabels = [];
+        const pinLabels = [];
+        const netNameLabels = [];
+        const interactiveMeshes = [];
+
+        // Makes a material and remembers it, so wireframe and highlight can change it later.
+        function makeMat(opts) {
+          const mat = new THREE.MeshStandardMaterial(opts);
+          allMeshMaterials.add(mat);
+          return mat;
+        }
+
+        // Adds a part to the list of things that can be clicked, moved and described.
+        function registerComponent(cfg) {
+          const group = new THREE.Group();
+          group.position.copy(cfg.basePos);
+          scene.add(group);
+          const rec = {
+            id: cfg.id,
+            name: cfg.name,
+            role: cfg.role,
+            specs: cfg.specs || [],
+            nets: cfg.nets || [],
+            group,
+            basePos: cfg.basePos.clone(),
+            explodeOffset: cfg.explodeOffset.clone(),
+            meshes: [],
+            labels: [],
+          };
+          components.set(cfg.id, rec);
+          return rec;
+        }
+
+        // Adds a shape to a part, so it moves and highlights with it.
+        function addMeshToComponent(comp, mesh, parentObj) {
+          mesh.castShadow = !mesh.material.transparent;
+          mesh.receiveShadow = true;
+          mesh.userData.componentId = comp.id;
+          (parentObj || comp.group).add(mesh);
+          comp.meshes.push(mesh);
+          interactiveMeshes.push(mesh);
+          return mesh;
+        }
+
+        // Gives a pin a name, so wires can attach to it.
+        function registerAnchor(id, comp, localPos, exitDir, parentObj) {
+          const obj = new THREE.Object3D();
+          obj.name = id;
+          obj.position.copy(localPos);
+          (parentObj || comp.group).add(obj);
+          anchors.set(id, {
+            id,
+            obj,
+            componentId: comp.id,
+            exitDir: exitDir.clone().normalize(),
+          });
+          return obj;
+        }
+
+        // Draws text on a small canvas and turns it into a label that faces the camera.
+        function createLabelSprite(text, options = {}) {
+          const {
+            fontSize = 26,
+            bg = 'rgba(15, 23, 42, 0.88)',
+            border = 'rgba(148, 163, 184, 0.75)',
+            color = '#f8fafc',
+            scaleFactor = 0.17,
+            padX = 14,
+            padY = 8,
+          } = options;
+
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          const font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+          ctx.font = font;
+          const textW = Math.ceil(ctx.measureText(text).width);
+          const w = textW + padX * 2;
+          const h = fontSize + padY * 2;
+          const dpr = 2;
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.scale(dpr, dpr);
+
+          const r = Math.min(9, h * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(r, 1);
+          ctx.lineTo(w - r, 1);
+          ctx.quadraticCurveTo(w - 1, 1, w - 1, r);
+          ctx.lineTo(w - 1, h - r);
+          ctx.quadraticCurveTo(w - 1, h - 1, w - r, h - 1);
+          ctx.lineTo(r, h - 1);
+          ctx.quadraticCurveTo(1, h - 1, 1, h - r);
+          ctx.lineTo(1, r);
+          ctx.quadraticCurveTo(1, 1, r, 1);
+          ctx.closePath();
+
+          ctx.fillStyle = bg;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = border;
+          ctx.stroke();
+
+          ctx.font = font;
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, w / 2, h / 2 + 1);
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+
+          const mat = new THREE.SpriteMaterial({
+            map: tex,
+            transparent: true,
+            depthTest: true,
+            depthWrite: false,
+          });
+          const sprite = new THREE.Sprite(mat);
+          sprite.scale.set(w * scaleFactor, h * scaleFactor, 1);
+          sprite.renderOrder = 12;
+          return sprite;
+        }
+
+        // Name tag that floats above a part.
+        function addCompLabel(comp, text, localPos, opts = {}, parentObj) {
+          const sp = createLabelSprite(text, {
+            fontSize: 28,
+            scaleFactor: 0.165,
+            ...opts,
+          });
+          sp.position.copy(localPos);
+          (parentObj || comp.group).add(sp);
+          comp.labels.push(sp);
+          componentLabels.push(sp);
+          return sp;
+        }
+
+        // Small tag for a single pin.
+        function addPinLabel(comp, text, localPos, opts = {}, parentObj) {
+          const sp = createLabelSprite(text, {
+            fontSize: 22,
+            padX: 9,
+            padY: 5,
+            scaleFactor: 0.105,
+            bg: 'rgba(15, 23, 42, 0.92)',
+            border: 'rgba(226, 232, 240, 0.8)',
+            ...opts,
+          });
+          sp.position.copy(localPos);
+          (parentObj || comp.group).add(sp);
+          comp.labels.push(sp);
+          pinLabels.push(sp);
+          return sp;
+        }
+
+        /* ================================================================
+         3. PROCEDURAL COMPONENT MODELS (1 unit = 1 mm)
+         ================================================================ */
+
+        /* 3.1 SPILL TRAY (376 x 14 x 256 mm) */
+        const trayComp = registerComponent({
+          id: 'tray',
+          name: 'Spill Containment Tray',
+          role: 'Secondary containment base under the entire dispenser assembly',
+          specs: [
+            'Dimensions: 376 × 256 × 14 mm (3 mm floor, 4 mm rim walls)',
+            'Keeps accidental water leaks contained away from the workbench',
+          ],
+          nets: [],
+          basePos: new THREE.Vector3(0, 0, 0),
+          explodeOffset: new THREE.Vector3(0, -34, 0),
+        });
+        {
+          const trayMat = makeMat({ color: 0x334155, roughness: 0.65, metalness: 0.1 });
+          const floor = new THREE.Mesh(new THREE.BoxGeometry(376, 3, 256), trayMat);
+          floor.position.set(0, 1.5, 0);
+          addMeshToComponent(trayComp, floor);
+
+          const wallFront = new THREE.Mesh(new THREE.BoxGeometry(376, 11, 4), trayMat);
+          wallFront.position.set(0, 8.5, 126);
+          addMeshToComponent(trayComp, wallFront);
+
+          const wallBack = new THREE.Mesh(new THREE.BoxGeometry(376, 11, 4), trayMat);
+          wallBack.position.set(0, 8.5, -126);
+          addMeshToComponent(trayComp, wallBack);
+
+          const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(4, 11, 248), trayMat);
+          wallLeft.position.set(-186, 8.5, 0);
+          addMeshToComponent(trayComp, wallLeft);
+
+          const wallRight = new THREE.Mesh(new THREE.BoxGeometry(4, 11, 248), trayMat);
+          wallRight.position.set(186, 8.5, 0);
+          addMeshToComponent(trayComp, wallRight);
+
+          addCompLabel(trayComp, 'Spill Tray', new THREE.Vector3(-148, 17, 118), { scaleFactor: 0.14 });
+        }
+
+        /* 3.2 LAPTOP (USB POWER HOST) */
+        const laptopComp = registerComponent({
+          id: 'laptop',
+          name: 'USB Host Laptop',
+          role: 'Supplies regulated 5 V USB power and serial interface to the Arduino Uno',
+          specs: [
+            'Sole power source for the Arduino Uno R3 (USB 5 V)',
+            'Isolated from the 12 V pump supply except via shared common GND',
+          ],
+          nets: [{ net: 'USB', desc: 'USB cable → Arduino Uno USB-B connector' }],
+          basePos: new THREE.Vector3(-254, 0, 16),
+          explodeOffset: new THREE.Vector3(-36, 8, 4),
+        });
+        {
+          const bodyMat = makeMat({ color: 0x475569, roughness: 0.35, metalness: 0.65 });
+          const keyMat = makeMat({ color: 0x1e293b, roughness: 0.7, metalness: 0.1 });
+
+          const base = new THREE.Mesh(new THREE.BoxGeometry(96, 8, 134), bodyMat);
+          base.position.set(0, 4, 0);
+          addMeshToComponent(laptopComp, base);
+
+          const kbd = new THREE.Mesh(new THREE.BoxGeometry(52, 1.5, 96), keyMat);
+          kbd.position.set(-10, 8.3, 0);
+          addMeshToComponent(laptopComp, kbd);
+
+          const trackpad = new THREE.Mesh(new THREE.BoxGeometry(22, 1, 34), keyMat);
+          trackpad.position.set(28, 8.2, 0);
+          addMeshToComponent(laptopComp, trackpad);
+
+          const lidPivot = new THREE.Group();
+          lidPivot.position.set(-46, 8, 0);
+          lidPivot.rotation.z = 0.28;
+          laptopComp.group.add(lidPivot);
+
+          const lid = new THREE.Mesh(new THREE.BoxGeometry(4, 82, 134), bodyMat);
+          lid.position.set(0, 41, 0);
+          addMeshToComponent(laptopComp, lid, lidPivot);
+
+          const screenCanvas = document.createElement('canvas');
+          screenCanvas.width = 256;
+          screenCanvas.height = 160;
+          const sctx = screenCanvas.getContext('2d');
+          sctx.fillStyle = '#0f172a';
+          sctx.fillRect(0, 0, 256, 160);
+          sctx.fillStyle = '#38bdf8';
+          sctx.font = 'bold 14px monospace';
+          sctx.fillText('Arduino IDE — Serial', 14, 26);
+          sctx.fillStyle = '#94a3b8';
+          sctx.font = '12px monospace';
+          sctx.fillText('USB 5V: CONNECTED', 14, 52);
+          sctx.fillText('I2C LCD: 0x27 (A4/A5)', 14, 74);
+          sctx.fillText('IN1=D9  IN2=D8', 14, 96);
+          sctx.fillText('SAFE STATE: PUMP OFF', 14, 118);
+          sctx.fillStyle = '#4ade80';
+          sctx.fillText('FLOW: 0.80 mL/s', 14, 142);
+
+          const screenTex = new THREE.CanvasTexture(screenCanvas);
+          const screenMat = makeMat({
+            map: screenTex,
+            roughness: 0.25,
+            metalness: 0.05,
+            emissive: 0x0b253a,
+            emissiveIntensity: 0.35,
+          });
+          const screen = new THREE.Mesh(new THREE.BoxGeometry(0.8, 72, 124), screenMat);
+          screen.position.set(2.3, 41, 0);
+          addMeshToComponent(laptopComp, screen, lidPivot);
+
+          const usbPortMesh = new THREE.Mesh(new THREE.BoxGeometry(4, 3.5, 10), keyMat);
+          usbPortMesh.position.set(47, 4.5, 0);
+          addMeshToComponent(laptopComp, usbPortMesh);
+
+          registerAnchor(
+            'laptop.usbPort',
+            laptopComp,
+            new THREE.Vector3(48.5, 4.5, 0),
+            new THREE.Vector3(1, 0, 0),
+          );
+          addCompLabel(laptopComp, 'Laptop (USB 5 V)', new THREE.Vector3(0, 96, 0));
+        }
+
+        /* 3.3 ARDUINO UNO R3 (68.6 x 53.4 x 1.6 mm) */
+        const unoComp = registerComponent({
+          id: 'uno',
+          name: 'Arduino Uno R3',
+          role: 'Main microcontroller driving L298N logic, reading pushbuttons, sounding the buzzer, and updating the I2C LCD',
+          specs: [
+            'PCB: 68.6 × 53.4 × 1.6 mm (blue solder mask)',
+            'MCU: ATmega328P DIP-28 with 16 MHz crystal',
+            'Power: USB-B only (L298N 5 V NOT connected); Uno 5V & GND feed breadboard rails',
+            'Inputs: D2–D4 configured as INPUT_PULLUP (pressed = LOW)',
+            'Outputs & I2C: D9→IN1, D8→IN2, D6→Buzzer (+), A4→SDA, A5→SCL',
+            'Unused pins: D0, D1, D5, D7, D10–D13, A0–A3 (no connections)',
+          ],
+          nets: [
+            { net: '5V', desc: '5V → Breadboard 5 V rail (red)' },
+            { net: 'GND', desc: 'GND (power) ↔ L298N GND; GND (top) ↔ Breadboard GND rail (black)' },
+            { net: 'IN1/D9', desc: 'D9 → L298N IN1 (green)' },
+            { net: 'IN2/D8', desc: 'D8 → L298N IN2 (yellow)' },
+            { net: 'MANUAL/D2', desc: 'D2 → MANUAL button (blue)' },
+            { net: 'SELECT/D3', desc: 'D3 → SELECT button (blue)' },
+            { net: 'GO/D4', desc: 'D4 → GO button (blue)' },
+            { net: 'BUZZER/D6', desc: 'D6 → Passive buzzer + (orange)' },
+            { net: 'I2C SDA/A4', desc: 'A4 → I2C LCD SDA (white)' },
+            { net: 'I2C SCL/A5', desc: 'A5 → I2C LCD SCL (grey)' },
+          ],
+          basePos: new THREE.Vector3(-96, 3, 24),
+          explodeOffset: new THREE.Vector3(-22, 42, 10),
+        });
+        {
+          const pcbY = 2.0;
+          const pcbH = 1.6;
+          const pcbTop = pcbY + pcbH;
+
+          const unoCanvas = document.createElement('canvas');
+          unoCanvas.width = 512;
+          unoCanvas.height = 400;
+          const uctx = unoCanvas.getContext('2d');
+          uctx.fillStyle = '#006d8c';
+          uctx.fillRect(0, 0, 512, 400);
+          uctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          uctx.lineWidth = 3;
+          uctx.strokeRect(8, 8, 496, 384);
+          uctx.fillStyle = '#ffffff';
+          uctx.font = 'bold 28px sans-serif';
+          uctx.fillText('UNO R3', 240, 140);
+          uctx.font = 'bold 13px monospace';
+          uctx.fillText('DIGITAL (PWM~)', 255, 52);
+          uctx.fillText('POWER', 180, 344);
+          uctx.fillText('ANALOG IN', 345, 344);
+          uctx.fillStyle = 'rgba(255,255,255,0.22)';
+          uctx.fillRect(230, 195, 220, 74);
+
+          const unoTopTex = new THREE.CanvasTexture(unoCanvas);
+          const unoSideMat = makeMat({ color: 0x005c77, roughness: 0.45, metalness: 0.08 });
+          const unoTopMat = makeMat({ map: unoTopTex, roughness: 0.4, metalness: 0.08 });
+
+          const pcb = new THREE.Mesh(new THREE.BoxGeometry(68.6, pcbH, 53.4), [
+            unoSideMat,
+            unoSideMat,
+            unoTopMat,
+            unoSideMat,
+            unoSideMat,
+            unoSideMat,
+          ]);
+          pcb.position.set(0, pcbY + pcbH / 2, 0);
+          addMeshToComponent(unoComp, pcb);
+
+          const footMat = makeMat({ color: 0x94a3b8, roughness: 0.4, metalness: 0.6 });
+          [
+            [-30, -22],
+            [30, -22],
+            [-30, 22],
+            [30, 22],
+          ].forEach(([fx, fz]) => {
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, pcbY, 12), footMat);
+            foot.position.set(fx, pcbY / 2, fz);
+            addMeshToComponent(unoComp, foot);
+          });
+
+          const metalMat = makeMat({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.85 });
+          const darkMat = makeMat({ color: 0x1e293b, roughness: 0.55, metalness: 0.15 });
+          const usbB = new THREE.Mesh(new THREE.BoxGeometry(16, 11, 12), metalMat);
+          usbB.position.set(-31.3, pcbTop + 5.5, -11.5);
+          addMeshToComponent(unoComp, usbB);
+          const usbInner = new THREE.Mesh(new THREE.BoxGeometry(1.5, 7, 8), darkMat);
+          usbInner.position.set(-39.1, pcbTop + 5.5, -11.5);
+          addMeshToComponent(unoComp, usbInner);
+          registerAnchor(
+            'uno.USB_B',
+            unoComp,
+            new THREE.Vector3(-39.5, pcbTop + 5.5, -11.5),
+            new THREE.Vector3(-1, 0, 0),
+          );
+
+          const barrel = new THREE.Mesh(new THREE.BoxGeometry(14, 11, 9), darkMat);
+          barrel.position.set(-30.3, pcbTop + 5.5, 16.5);
+          addMeshToComponent(unoComp, barrel);
+          const barrelHole = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 2, 16), metalMat);
+          barrelHole.rotation.z = Math.PI / 2;
+          barrelHole.position.set(-37.2, pcbTop + 5.5, 16.5);
+          addMeshToComponent(unoComp, barrelHole);
+
+          const socket = new THREE.Mesh(new THREE.BoxGeometry(36.5, 2.2, 9.6), darkMat);
+          socket.position.set(8, pcbTop + 1.1, 8);
+          addMeshToComponent(unoComp, socket);
+          const mcu = new THREE.Mesh(
+            new THREE.BoxGeometry(35.0, 3.4, 7.6),
+            makeMat({ color: 0x111827, roughness: 0.5, metalness: 0.1 }),
+          );
+          mcu.position.set(8, pcbTop + 3.9, 8);
+          addMeshToComponent(unoComp, mcu);
+          for (let i = 0; i < 14; i++) {
+            const px = 8 - 16.51 + i * 2.54;
+            [-4.4, 4.4].forEach((pz) => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.6, 0.5), metalMat);
+              leg.position.set(px, pcbTop + 2.2, 8 + pz);
+              addMeshToComponent(unoComp, leg);
+            });
+          }
+
+          const xtal = new THREE.Mesh(new THREE.BoxGeometry(11, 3.4, 4.4), metalMat);
+          xtal.position.set(-12, pcbTop + 1.7, 1.5);
+          addMeshToComponent(unoComp, xtal);
+
+          const rstBody = new THREE.Mesh(new THREE.BoxGeometry(6, 2.4, 6), metalMat);
+          rstBody.position.set(-25.5, pcbTop + 1.2, -21);
+          addMeshToComponent(unoComp, rstBody);
+          const rstCap = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.7, 1.7, 1.4, 14),
+            makeMat({ color: 0xef4444, roughness: 0.4 }),
+          );
+          rstCap.position.set(-25.5, pcbTop + 3.0, -21);
+          addMeshToComponent(unoComp, rstCap);
+
+          const headerMat = makeMat({ color: 0x171717, roughness: 0.55, metalness: 0.1 });
+          const holeMat = makeMat({ color: 0x050505, roughness: 0.9 });
+          const headerH = 8.5;
+          const headerTopY = pcbTop + headerH;
+
+          function buildHeaderStrip(pinNames, startX, stepX, zPos, usedMap) {
+            const count = pinNames.length;
+            const length = count * 2.54;
+            const centerX = startX + ((count - 1) * stepX) / 2;
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(length, headerH, 2.54), headerMat);
+            strip.position.set(centerX, pcbTop + headerH / 2, zPos);
+            addMeshToComponent(unoComp, strip);
+
+            pinNames.forEach((name, idx) => {
+              const px = startX + idx * stepX;
+              const hole = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.4, 1.1), holeMat);
+              hole.position.set(px, headerTopY + 0.05, zPos);
+              addMeshToComponent(unoComp, hole);
+
+              if (usedMap[name]) {
+                const info = usedMap[name];
+                registerAnchor(
+                  info.anchorId,
+                  unoComp,
+                  new THREE.Vector3(px, headerTopY, zPos),
+                  new THREE.Vector3(0, 1, 0),
+                );
+                addPinLabel(
+                  unoComp,
+                  info.label || name,
+                  new THREE.Vector3(px, headerTopY + (info.yOff || 5.2), zPos + (info.zOff || 0)),
+                );
+              }
+            });
+          }
+
+          /* Top long edge: D0..D7 (D2, D3, D4, D6 used; D0, D1, D5, D7 unused) */
+          buildHeaderStrip(['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'], 29.5, -2.54, -24.16, {
+            D2: { anchorId: 'uno.D2', yOff: 5.0, zOff: -1.6 },
+            D3: { anchorId: 'uno.D3', yOff: 9.8, zOff: -1.6 },
+            D4: { anchorId: 'uno.D4', yOff: 5.0, zOff: -1.6 },
+            D6: { anchorId: 'uno.D6', yOff: 5.0, zOff: -1.6 },
+          });
+
+          /* Top long edge: D8..D13, GND, AREF (D8, D9, GND used; D10-D13 unused) */
+          buildHeaderStrip(['D8', 'D9', 'D10', 'D11', 'D12', 'D13', 'GND', 'AREF'], 7.66, -2.54, -24.16, {
+            D8: { anchorId: 'uno.D8', yOff: 5.0, zOff: -1.6 },
+            D9: { anchorId: 'uno.D9', yOff: 9.8, zOff: -1.6 },
+            GND: { anchorId: 'uno.GND_TOP', label: 'GND', yOff: 5.5, zOff: -1.6 },
+          });
+
+          /* Bottom power header: IOREF, RESET, 3V3, 5V, GND, GND, VIN (5V & GND used) */
+          buildHeaderStrip(['IOREF', 'RESET', '3V3', '5V', 'GND1', 'GND2', 'VIN'], -3.52, 2.54, 24.16, {
+            '5V': { anchorId: 'uno.V5', label: '5V', yOff: 5.2, zOff: 2.0 },
+            GND2: { anchorId: 'uno.GND_PWR', label: 'GND', yOff: 10.0, zOff: 2.0 },
+          });
+
+          /* Bottom analog header: A0..A5 (A4 SDA & A5 SCL used; A0-A3 unused) */
+          buildHeaderStrip(['A0', 'A1', 'A2', 'A3', 'A4', 'A5'], 16.8, 2.54, 24.16, {
+            A4: { anchorId: 'uno.A4', label: 'A4 (SDA)', yOff: 5.2, zOff: 2.0 },
+            A5: { anchorId: 'uno.A5', label: 'A5 (SCL)', yOff: 10.4, zOff: 2.0 },
+          });
+
+          addCompLabel(unoComp, 'Arduino Uno R3', new THREE.Vector3(-4, 24, 2));
+        }
+
+        /* 3.4 HALF-SIZE BREADBOARD (82 x 55 x 10 mm) */
+        const bbComp = registerComponent({
+          id: 'breadboard',
+          name: 'Half-Size Breadboard',
+          role: 'Solderless prototyping board distributing Uno 5 V and GND rails to buttons, buzzer, and I2C LCD',
+          specs: [
+            'Dimensions: 82 × 55 × 10 mm (30 columns, rows A–J + dual power rails)',
+            'Front red (+) rail carries regulated 5 V from Arduino Uno 5V to I2C LCD VCC',
+            'Front blue (−) rail serves as common GND bus for Uno, buttons, buzzer, and I2C LCD',
+          ],
+          nets: [
+            { net: '5V', desc: 'Red (+) rail ← Arduino Uno 5V & → I2C LCD VCC (red)' },
+            { net: 'GND', desc: 'Blue (−) rail ↔ Arduino Uno GND, buttons, buzzer, & I2C LCD GND (black)' },
+            { net: 'MANUAL/D2', desc: 'MANUAL button signal row' },
+            { net: 'SELECT/D3', desc: 'SELECT button signal row' },
+            { net: 'GO/D4', desc: 'GO button signal row' },
+            { net: 'BUZZER/D6', desc: 'Passive buzzer (+) row' },
+          ],
+          basePos: new THREE.Vector3(-96, 3, -58),
+          explodeOffset: new THREE.Vector3(-22, 24, -18),
+        });
+        {
+          const bbCanvas = document.createElement('canvas');
+          bbCanvas.width = 820;
+          bbCanvas.height = 550;
+          const bctx = bbCanvas.getContext('2d');
+          bctx.fillStyle = '#f1efe8';
+          bctx.fillRect(0, 0, 820, 550);
+
+          bctx.fillStyle = '#dc2626';
+          bctx.fillRect(28, 22, 764, 4);
+          bctx.fillRect(28, 524, 764, 4);
+          bctx.fillStyle = '#2563eb';
+          bctx.fillRect(28, 76, 764, 4);
+          bctx.fillRect(28, 470, 764, 4);
+
+          bctx.fillStyle = '#d6d3c9';
+          bctx.fillRect(0, 260, 820, 30);
+
+          bctx.fillStyle = '#27272a';
+          const pxPerMm = 10;
+          const startXmm = -36.83;
+
+          for (let c = 0; c < 30; c++) {
+            const xMm = startXmm + c * 2.54;
+            const cx = (xMm + 41) * pxPerMm;
+            for (let r = 0; r < 5; r++) {
+              const zTopMm = -15.24 + r * 2.54;
+              const zBotMm = 5.08 + r * 2.54;
+              bctx.fillRect(cx - 4.5, (zTopMm + 27.5) * pxPerMm - 4.5, 9, 9);
+              bctx.fillRect(cx - 4.5, (zBotMm + 27.5) * pxPerMm - 4.5, 9, 9);
+            }
+          }
+
+          for (let g = 0; g < 5; g++) {
+            for (let h = 0; h < 5; h++) {
+              const xMm = -33.02 + g * 15.24 + h * 2.54;
+              const cx = (xMm + 41) * pxPerMm;
+              [-23.8, -21.26, 21.26, 23.8].forEach((zMm) => {
+                bctx.fillRect(cx - 4.5, (zMm + 27.5) * pxPerMm - 4.5, 9, 9);
+              });
+            }
+          }
+
+          bctx.font = 'bold 20px monospace';
+          bctx.fillStyle = '#dc2626';
+          bctx.fillText('+', 10, 44);
+          bctx.fillText('+', 10, 520);
+          bctx.fillStyle = '#2563eb';
+          bctx.fillText('−', 10, 72);
+          bctx.fillText('−', 10, 492);
+
+          const bbTex = new THREE.CanvasTexture(bbCanvas);
+          const bbSideMat = makeMat({ color: 0xe7e5dc, roughness: 0.65 });
+          const bbTopMat = makeMat({ map: bbTex, roughness: 0.6 });
+
+          const bbMesh = new THREE.Mesh(new THREE.BoxGeometry(82, 10, 55), [
+            bbSideMat,
+            bbSideMat,
+            bbTopMat,
+            bbSideMat,
+            bbSideMat,
+            bbSideMat,
+          ]);
+          bbMesh.position.set(0, 5, 0);
+          addMeshToComponent(bbComp, bbMesh);
+
+          /* Anchors aligned exactly to front blue (−) GND rail (z = 21.26) & front red (+) 5V rail (z = 23.80) */
+          registerAnchor(
+            'breadboard.v5RailIn',
+            bbComp,
+            new THREE.Vector3(-33.02, 10, 23.8),
+            new THREE.Vector3(0, 1, 0),
+          );
+          registerAnchor(
+            'breadboard.v5Lcd',
+            bbComp,
+            new THREE.Vector3(-30.48, 10, 23.8),
+            new THREE.Vector3(0, 1, 0),
+          );
+
+          registerAnchor(
+            'breadboard.gndRailOut',
+            bbComp,
+            new THREE.Vector3(-30.48, 10, 21.26),
+            new THREE.Vector3(0, 1, 0),
+          );
+          registerAnchor(
+            'breadboard.gndLcd',
+            bbComp,
+            new THREE.Vector3(-27.94, 10, 21.26),
+            new THREE.Vector3(0, 1, 0),
+          );
+          registerAnchor(
+            'breadboard.gndMan',
+            bbComp,
+            new THREE.Vector3(-22.86, 10, 21.26),
+            new THREE.Vector3(0, 1, 0),
+          );
+          registerAnchor(
+            'breadboard.gndSel',
+            bbComp,
+            new THREE.Vector3(-7.62, 10, 21.26),
+            new THREE.Vector3(0, 1, 0),
+          );
+          registerAnchor(
+            'breadboard.gndGo',
+            bbComp,
+            new THREE.Vector3(7.62, 10, 21.26),
+            new THREE.Vector3(0, 1, 0),
+          );
+          registerAnchor(
+            'breadboard.gndBuz',
+            bbComp,
+            new THREE.Vector3(22.86, 10, 21.26),
+            new THREE.Vector3(0, 1, 0),
+          );
+
+          addCompLabel(bbComp, 'Half-Size Breadboard', new THREE.Vector3(-4, 15, -24), {
+            scaleFactor: 0.145,
+          });
+          addPinLabel(bbComp, 'GND RAIL (−)', new THREE.Vector3(-22, 14.5, 20.5), { scaleFactor: 0.095 });
+          addPinLabel(bbComp, '5V RAIL (+)', new THREE.Vector3(-32, 18.8, 25.2), {
+            scaleFactor: 0.095,
+            border: 'rgba(248, 113, 113, 0.9)',
+          });
+        }
+
+        /* 3.5 THREE 6 mm TACTILE PUSHBUTTONS (MANUAL, SELECT, GO) */
+        const buttonPlungers = {};
+        // One push button on the breadboard.
+        function buildPushbutton(cfg) {
+          const comp = registerComponent({
+            id: cfg.id,
+            name: `${cfg.label} Pushbutton`,
+            role: cfg.role,
+            specs: [
+              'Package: 6 × 6 mm momentary tactile switch',
+              `Signal leg → Arduino Uno ${cfg.pin} (INPUT_PULLUP; pressed = LOW)`,
+              'Return leg → Breadboard GND rail',
+            ],
+            nets: [
+              { net: cfg.net, desc: `Arduino Uno ${cfg.pin} → ${cfg.label} signal leg (blue)` },
+              { net: 'GND', desc: `${cfg.label} return leg → Breadboard GND rail (black)` },
+            ],
+            basePos: cfg.basePos,
+            explodeOffset: cfg.explodeOffset,
+          });
+
+          const baseMat = makeMat({ color: 0x27272a, roughness: 0.55 });
+          const bezelMat = makeMat({ color: 0xd4d4d8, roughness: 0.3, metalness: 0.8 });
+          const capMat = makeMat({ color: cfg.capColor, roughness: 0.4 });
+          const pinMat = makeMat({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.9 });
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(6, 3.4, 6), baseMat);
+          body.position.set(0, 1.7, 0);
+          addMeshToComponent(comp, body);
+
+          const bezel = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.5, 5.6), bezelMat);
+          bezel.position.set(0, 3.65, 0);
+          addMeshToComponent(comp, bezel);
+
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 2.2, 18), capMat);
+          cap.position.set(0, 4.8, 0);
+          addMeshToComponent(comp, cap);
+          buttonPlungers[cfg.id] = { mesh: cap, restY: 4.8, pressed: false };
+
+          [
+            [-2.54, 4.4],
+            [2.54, 4.4],
+            [-2.54, -4.4],
+            [2.54, -4.4],
+          ].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.4, 0.65), pinMat);
+            leg.position.set(lx, 0.6, lz);
+            addMeshToComponent(comp, leg);
+          });
+
+          registerAnchor(
+            `${cfg.id}.pinSig`,
+            comp,
+            new THREE.Vector3(-2.54, 0.6, 5.08),
+            new THREE.Vector3(0, 1, 0),
+          );
+          registerAnchor(
+            `${cfg.id}.pinGnd`,
+            comp,
+            new THREE.Vector3(2.54, 0.6, 5.08),
+            new THREE.Vector3(0, 1, 0),
+          );
+
+          addCompLabel(comp, cfg.label, new THREE.Vector3(0, 11.5, -2.5), { scaleFactor: 0.13 });
+          return comp;
+        }
+
+        buildPushbutton({
+          id: 'btnManual',
+          label: 'MANUAL',
+          pin: 'D2',
+          net: 'MANUAL/D2',
+          capColor: 0x2563eb,
+          role: 'Manual override pushbutton — runs pump while active, or triggers E-STOP if pressed during GO',
+          basePos: new THREE.Vector3(-96 - 24.13, 13, -58),
+          explodeOffset: new THREE.Vector3(-28, 66, -22),
+        });
+
+        buildPushbutton({
+          id: 'btnSelect',
+          label: 'SELECT',
+          pin: 'D3',
+          net: 'SELECT/D3',
+          capColor: 0xd97706,
+          role: 'Cycles preset dispense volume (2, 5, 10, 15, 20 mL)',
+          basePos: new THREE.Vector3(-96 - 8.89, 13, -58),
+          explodeOffset: new THREE.Vector3(-22, 73, -22),
+        });
+
+        buildPushbutton({
+          id: 'btnGo',
+          label: 'GO',
+          pin: 'D4',
+          net: 'GO/D4',
+          capColor: 0x16a34a,
+          role: 'Starts timed dispensing for preset volume ÷ 0.80 mL/s',
+          basePos: new THREE.Vector3(-96 + 6.35, 13, -58),
+          explodeOffset: new THREE.Vector3(-16, 66, -22),
+        });
+
+        /* 3.6 PASSIVE BUZZER (12 mm dia x 9 mm height) */
+        const buzzerComp = registerComponent({
+          id: 'buzzer',
+          name: 'Passive Buzzer',
+          role: 'Audible alert driven by Arduino D6 during MAX RUNTIME or E-STOP faults',
+          specs: [
+            'Dimensions: 12 mm diameter × 9 mm height',
+            'Positive (+) pin → Arduino Uno D6 (orange wire)',
+            'Negative (−) pin → Breadboard GND rail (black wire)',
+          ],
+          nets: [
+            { net: 'BUZZER/D6', desc: 'Arduino Uno D6 → Buzzer (+) (orange)' },
+            { net: 'GND', desc: 'Buzzer (−) → Breadboard GND rail (black)' },
+          ],
+          basePos: new THREE.Vector3(-96 + 21.59, 13, -58),
+          explodeOffset: new THREE.Vector3(-10, 72, -22),
+        });
+        let buzzerAlarmRing = null;
+        {
+          const buzMat = makeMat({ color: 0x18181b, roughness: 0.45, metalness: 0.1 });
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 9, 28), buzMat);
+          body.position.set(0, 4.5, 0);
+          addMeshToComponent(buzzerComp, body);
+
+          const hole = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.4, 1.4, 0.5, 16),
+            makeMat({ color: 0x71717a, metalness: 0.6 }),
+          );
+          hole.position.set(0, 8.9, 0);
+          addMeshToComponent(buzzerComp, hole);
+
+          const pinMat = makeMat({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.9 });
+          [-3.81, 3.81].forEach((px) => {
+            const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 2.6, 10), pinMat);
+            pin.position.set(px, 0.3, 5.08);
+            addMeshToComponent(buzzerComp, pin);
+          });
+
+          registerAnchor(
+            'buzzer.pinPos',
+            buzzerComp,
+            new THREE.Vector3(-3.81, 0.6, 5.08),
+            new THREE.Vector3(0, 1, 0),
+          );
+          registerAnchor(
+            'buzzer.pinNeg',
+            buzzerComp,
+            new THREE.Vector3(3.81, 0.6, 5.08),
+            new THREE.Vector3(0, 1, 0),
+          );
+
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xf97316,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+          });
+          buzzerAlarmRing = new THREE.Mesh(new THREE.RingGeometry(6.5, 9.0, 28), ringMat);
+          buzzerAlarmRing.rotation.x = -Math.PI / 2;
+          buzzerAlarmRing.position.set(0, 10.2, 0);
+          buzzerComp.group.add(buzzerAlarmRing);
+
+          addCompLabel(buzzerComp, 'Passive Buzzer', new THREE.Vector3(0, 15.5, -2.5), {
+            scaleFactor: 0.135,
+          });
+        }
+
+        /* 3.7 16x2 I2C LCD MODULE (80 x 36 x 1.6 PCB, 64.5 x 14 window, PCF8574 backpack) */
+        const lcdComp = registerComponent({
+          id: 'lcd',
+          name: '16×2 I2C LCD Module',
+          role: '16×2 character display with PCF8574 I2C backpack showing preset volume, run state, and fault alarms',
+          specs: [
+            'Type: 16×2 character LCD with PCF8574 I2C backpack (PCB 80 × 36 × 1.6 mm, window 64.5 × 14 mm)',
+            'I2C address: 0x27 (try 0x3F if blank)',
+            'Backpack (visual only): PCF8574 IC, blue contrast trimmer, backlight jumper, 4-pin header (GND, VCC, SDA, SCL)',
+            'Note: Keep pump wires away from SDA/SCL.',
+          ],
+          nets: [
+            { net: 'GND', desc: 'LCD GND → Breadboard GND rail (black)' },
+            { net: '5V', desc: 'LCD VCC → Breadboard 5 V rail (red)' },
+            { net: 'I2C SDA/A4', desc: 'LCD SDA → Arduino Uno A4 (white)' },
+            { net: 'I2C SCL/A5', desc: 'LCD SCL → Arduino Uno A5 (grey)' },
+          ],
+          basePos: new THREE.Vector3(-96, 3, 94),
+          explodeOffset: new THREE.Vector3(-24, 58, 36),
+        });
+        let i2cLcdCtx = null;
+        let i2cLcdTexture = null;
+        {
+          const standMat = makeMat({ color: 0x1e293b, roughness: 0.55, metalness: 0.2 });
+          [-30, 30].forEach((sx) => {
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(8, 3.5, 22), standMat);
+            foot.position.set(sx, 1.75, 0);
+            addMeshToComponent(lcdComp, foot);
+          });
+
+          /* Angled assembly facing upward toward default camera */
+          const lcdTiltGroup = new THREE.Group();
+          lcdTiltGroup.position.set(0, 3.0, 5.5);
+          lcdTiltGroup.rotation.x = -0.58;
+          lcdComp.group.add(lcdTiltGroup);
+
+          /* Green PCB 80 x 36 x 1.6 mm */
+          const pcbMat = makeMat({ color: 0x15803d, roughness: 0.42, metalness: 0.08 });
+          const pcb = new THREE.Mesh(new THREE.BoxGeometry(80, 36, 1.6), pcbMat);
+          pcb.position.set(0, 18, 0);
+          addMeshToComponent(lcdComp, pcb, lcdTiltGroup);
+
+          /* Corner mounting rings */
+          const padMat = makeMat({ color: 0xeab308, roughness: 0.35, metalness: 0.7 });
+          [
+            [-37, 3],
+            [37, 3],
+            [-37, 33],
+            [37, 33],
+          ].forEach(([mx, my]) => {
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 1.7, 14), padMat);
+            pad.rotation.x = Math.PI / 2;
+            pad.position.set(mx, my, 0);
+            addMeshToComponent(lcdComp, pad, lcdTiltGroup);
+          });
+
+          /* Matte black metal LCD bezel on front (+Z) */
+          const bezelMat = makeMat({ color: 0x111827, roughness: 0.42, metalness: 0.3 });
+          const bezel = new THREE.Mesh(new THREE.BoxGeometry(71.2, 24.2, 6.6), bezelMat);
+          bezel.position.set(0, 18, 0.8 + 3.3);
+          addMeshToComponent(lcdComp, bezel, lcdTiltGroup);
+
+          /* 64.5 x 14 mm character LCD display window */
+          const lcdCanvas = document.createElement('canvas');
+          lcdCanvas.width = 512;
+          lcdCanvas.height = 128;
+          i2cLcdCtx = lcdCanvas.getContext('2d');
+          i2cLcdTexture = new THREE.CanvasTexture(lcdCanvas);
+          i2cLcdTexture.minFilter = THREE.LinearFilter;
+          i2cLcdTexture.magFilter = THREE.LinearFilter;
+
+          const winMat = makeMat({
+            map: i2cLcdTexture,
+            roughness: 0.2,
+            metalness: 0.05,
+            emissive: 0x075985,
+            emissiveIntensity: 0.35,
+          });
+          const winMesh = new THREE.Mesh(new THREE.BoxGeometry(64.5, 14.0, 0.5), winMat);
+          winMesh.position.set(0, 18, 0.8 + 6.6 + 0.15);
+          addMeshToComponent(lcdComp, winMesh, lcdTiltGroup);
+
+          /* Small I2C backpack board on the back (-Z) */
+          const bpMat = makeMat({ color: 0x18181b, roughness: 0.48, metalness: 0.1 });
+          const bpX = -12.5;
+          const bpY = 20.0;
+          const bpZ = -4.2;
+          const backpack = new THREE.Mesh(new THREE.BoxGeometry(41.5, 19.0, 1.6), bpMat);
+          backpack.position.set(bpX, bpY, bpZ);
+          addMeshToComponent(lcdComp, backpack, lcdTiltGroup);
+
+          /* Internal standoffs between backpack and LCD PCB (visual only) */
+          const standoffMat = makeMat({ color: 0x27272a, roughness: 0.6 });
+          const spacerBar = new THREE.Mesh(new THREE.BoxGeometry(38.0, 2.4, 2.6), standoffMat);
+          spacerBar.position.set(bpX, bpY + 7.4, -2.1);
+          addMeshToComponent(lcdComp, spacerBar, lcdTiltGroup);
+
+          /* PCF8574 SOIC-16 chip on back face of backpack (visual only) */
+          const icMat = makeMat({ color: 0x0f172a, roughness: 0.55, metalness: 0.15 });
+          const pcfChip = new THREE.Mesh(new THREE.BoxGeometry(10.3, 7.5, 2.0), icMat);
+          pcfChip.position.set(bpX - 2.0, bpY - 1.5, bpZ - 1.8);
+          addMeshToComponent(lcdComp, pcfChip, lcdTiltGroup);
+
+          const silverMat = makeMat({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.88 });
+          for (let p = 0; p < 8; p++) {
+            const lx = bpX - 6.4 + p * 1.27;
+            [-4.2, 4.2].forEach((ly) => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.1, 0.8), silverMat);
+              leg.position.set(lx, bpY - 1.5 + ly, bpZ - 1.2);
+              addMeshToComponent(lcdComp, leg, lcdTiltGroup);
+            });
+          }
+
+          /* Blue contrast trimmer potentiometer (visual only) */
+          const trimMat = makeMat({ color: 0x2563eb, roughness: 0.42 });
+          const trimmer = new THREE.Mesh(new THREE.BoxGeometry(6.6, 6.6, 4.4), trimMat);
+          trimmer.position.set(bpX + 10.5, bpY - 1.8, bpZ - 3.0);
+          addMeshToComponent(lcdComp, trimmer, lcdTiltGroup);
+          const trimScrew = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.8, 1.8, 0.6, 14),
+            makeMat({ color: 0xe2e8f0, metalness: 0.8 }),
+          );
+          trimScrew.rotation.x = Math.PI / 2;
+          trimScrew.position.set(bpX + 10.5, bpY - 1.8, bpZ - 5.3);
+          addMeshToComponent(lcdComp, trimScrew, lcdTiltGroup);
+
+          /* Backlight jumper on right edge of backpack (visual only) */
+          const blBase = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 5.2, 2.6),
+            makeMat({ color: 0x09090b, roughness: 0.4 }),
+          );
+          blBase.position.set(bpX + 18.2, bpY - 1.0, bpZ - 2.1);
+          addMeshToComponent(lcdComp, blBase, lcdTiltGroup);
+          const blCap = new THREE.Mesh(
+            new THREE.BoxGeometry(2.7, 5.4, 5.4),
+            makeMat({ color: 0x1e293b, roughness: 0.4 }),
+          );
+          blCap.position.set(bpX + 18.2, bpY - 1.0, bpZ - 5.2);
+          addMeshToComponent(lcdComp, blCap, lcdTiltGroup);
+
+          /* 4-pin right-angle I2C header on left edge of backpack in exact order: GND, VCC, SDA, SCL */
+          const hdrX = bpX - 21.6;
+          const hdrBlock = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 10.8, 2.6),
+            makeMat({ color: 0x09090b, roughness: 0.45 }),
+          );
+          hdrBlock.position.set(hdrX, bpY - 1.0, bpZ - 1.8);
+          addMeshToComponent(lcdComp, hdrBlock, lcdTiltGroup);
+
+          const i2cPins = [
+            { name: 'GND', anchor: 'lcd.GND', y: bpY + 2.81, lx: -47.0, ly: bpY + 7.2 },
+            { name: 'VCC', anchor: 'lcd.VCC', y: bpY + 0.27, lx: -53.8, ly: bpY + 2.2 },
+            { name: 'SDA', anchor: 'lcd.SDA', y: bpY - 2.27, lx: -47.0, ly: bpY - 2.8 },
+            { name: 'SCL', anchor: 'lcd.SCL', y: bpY - 4.81, lx: -53.8, ly: bpY - 7.8 },
+          ];
+
+          i2cPins.forEach((p) => {
+            const pinMesh = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.65, 0.65), silverMat);
+            pinMesh.position.set(hdrX - 4.0, p.y, bpZ - 1.8);
+            addMeshToComponent(lcdComp, pinMesh, lcdTiltGroup);
+
+            registerAnchor(
+              p.anchor,
+              lcdComp,
+              new THREE.Vector3(hdrX - 8.4, p.y, bpZ - 1.8),
+              new THREE.Vector3(-1, 0, 0),
+              lcdTiltGroup,
+            );
+            addPinLabel(
+              lcdComp,
+              p.name,
+              new THREE.Vector3(p.lx, p.ly, bpZ - 1.8),
+              { scaleFactor: 0.098 },
+              lcdTiltGroup,
+            );
+          });
+
+          addCompLabel(lcdComp, '16×2 I2C LCD (0x27)', new THREE.Vector3(0, 42, -6));
+        }
+
+        // Writes two lines on the 16x2 LCD.
+        function updateI2CLCD(line1, line2, isAlarm) {
+          if (!i2cLcdCtx || !i2cLcdTexture) return;
+          const ctx = i2cLcdCtx;
+          ctx.fillStyle = isAlarm ? '#7f1d1d' : '#0369a1';
+          ctx.fillRect(0, 0, 512, 128);
+
+          /* Subtle 16x2 character cell grid */
+          ctx.fillStyle = isAlarm ? 'rgba(0,0,0,0.22)' : 'rgba(7, 45, 74, 0.34)';
+          for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < 16; c++) {
+              ctx.fillRect(14 + c * 30.2, 14 + r * 54, 25, 44);
+            }
+          }
+
+          ctx.strokeStyle = isAlarm ? '#fca5a5' : '#38bdf8';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(3, 3, 506, 122);
+
+          ctx.fillStyle = '#f0f9ff';
+          ctx.font = 'bold 34px monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(line1).slice(0, 16), 20, 38);
+          ctx.fillText(String(line2).slice(0, 16), 20, 92);
+          i2cLcdTexture.needsUpdate = true;
+        }
+
+        /* 3.8 L298N MOTOR DRIVER MODULE (43 x 43 x 1.6 mm, height ~27 mm) */
+        const l298nComp = registerComponent({
+          id: 'l298n',
+          name: 'L298N Motor Driver Module',
+          role: 'Dual H-bridge power stage switching 12 V to the peristaltic pump under Uno logic control',
+          specs: [
+            'PCB: 43 × 43 × 1.6 mm (red); heatsink + L298N IC height ≈ 27 mm',
+            'Jumpers: ENA jumper cap FITTED; 5V-EN jumper FITTED',
+            'Power: 12V & GND from 12 V adapter; GND linked to Uno GND; 5V terminal UNCONNECTED',
+            'Control: IN1 = D9 (green), IN2 = D8 (yellow); forward = IN1 HIGH / IN2 LOW',
+            'Output: OUT1 → Pump (+), OUT2 → Pump (−); OUT3/OUT4 unused',
+          ],
+          nets: [
+            { net: '12V+', desc: '12V screw terminal ← 12 V Adapter (+) (red)' },
+            { net: 'GND', desc: 'GND screw terminal ↔ Adapter (−) & Arduino Uno GND (black)' },
+            { net: 'IN1/D9', desc: 'IN1 header pin ← Arduino Uno D9 (green)' },
+            { net: 'IN2/D8', desc: 'IN2 header pin ← Arduino Uno D8 (yellow)' },
+            { net: 'MOTOR+', desc: 'OUT1 screw terminal → Pump red wire (+)' },
+            { net: 'MOTOR-', desc: 'OUT2 screw terminal → Pump black wire (−)' },
+          ],
+          basePos: new THREE.Vector3(10, 3, 18),
+          explodeOffset: new THREE.Vector3(4, 52, 10),
+        });
+        {
+          const pcbY = 2.0;
+          const pcbH = 1.6;
+          const pcbTop = pcbY + pcbH;
+
+          const redPcbMat = makeMat({ color: 0xb91c1c, roughness: 0.42, metalness: 0.08 });
+          const pcb = new THREE.Mesh(new THREE.BoxGeometry(43, pcbH, 43), redPcbMat);
+          pcb.position.set(0, pcbY + pcbH / 2, 0);
+          addMeshToComponent(l298nComp, pcb);
+
+          const footMat = makeMat({ color: 0x94a3b8, roughness: 0.4, metalness: 0.6 });
+          [
+            [-18.5, -18.5],
+            [18.5, -18.5],
+            [-18.5, 18.5],
+            [18.5, 18.5],
+          ].forEach(([fx, fz]) => {
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, pcbY, 12), footMat);
+            foot.position.set(fx, pcbY / 2, fz);
+            addMeshToComponent(l298nComp, foot);
+          });
+
+          const hsMat = makeMat({ color: 0x111827, roughness: 0.42, metalness: 0.45 });
+          const hsBase = new THREE.Mesh(new THREE.BoxGeometry(24, 23.4, 5), hsMat);
+          hsBase.position.set(0, pcbTop + 11.7, -5.5);
+          addMeshToComponent(l298nComp, hsBase);
+
+          for (let i = 0; i < 6; i++) {
+            const fx = -10.5 + i * 4.2;
+            const fin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 23.4, 9.5), hsMat);
+            fin.position.set(fx, pcbTop + 11.7, -12.2);
+            addMeshToComponent(l298nComp, fin);
+          }
+
+          const icMat = makeMat({ color: 0x1f2937, roughness: 0.55, metalness: 0.15 });
+          const icBody = new THREE.Mesh(new THREE.BoxGeometry(19.6, 11.5, 4.4), icMat);
+          icBody.position.set(0, pcbTop + 14.5, -0.8);
+          addMeshToComponent(l298nComp, icBody);
+
+          const silverMat = makeMat({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 });
+          for (let p = 0; p < 15; p++) {
+            const lx = -8.4 + p * 1.2;
+            const lead = new THREE.Mesh(new THREE.BoxGeometry(0.45, 9.2, 0.45), silverMat);
+            lead.position.set(lx, pcbTop + 4.6, p % 2 === 0 ? 0.3 : -1.4);
+            addMeshToComponent(l298nComp, lead);
+          }
+
+          const termMat = makeMat({ color: 0x1d4ed8, roughness: 0.45, metalness: 0.05 });
+
+          function addScrewTerminal(x, z, ways, axis) {
+            const pitch = 5.08;
+            const len = ways * pitch + 1.2;
+            const depth = 7.6;
+            const h = 10;
+            const geom =
+              axis === 'z' ? new THREE.BoxGeometry(depth, h, len) : new THREE.BoxGeometry(len, h, depth);
+            const block = new THREE.Mesh(geom, termMat);
+            block.position.set(x, pcbTop + h / 2, z);
+            addMeshToComponent(l298nComp, block);
+
+            for (let i = 0; i < ways; i++) {
+              const off = (i - (ways - 1) / 2) * pitch;
+              const screw = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.0, 14), silverMat);
+              if (axis === 'z') {
+                screw.position.set(x, pcbTop + h + 0.3, z + off);
+              } else {
+                screw.position.set(x + off, pcbTop + h + 0.3, z);
+              }
+              addMeshToComponent(l298nComp, screw);
+            }
+          }
+
+          addScrewTerminal(-17.7, 0, 2, 'z');
+          registerAnchor(
+            'l298n.OUT1',
+            l298nComp,
+            new THREE.Vector3(-21.5, pcbTop + 4.8, -2.54),
+            new THREE.Vector3(-1, 0, 0),
+          );
+          registerAnchor(
+            'l298n.OUT2',
+            l298nComp,
+            new THREE.Vector3(-21.5, pcbTop + 4.8, 2.54),
+            new THREE.Vector3(-1, 0, 0),
+          );
+          addPinLabel(l298nComp, 'OUT1', new THREE.Vector3(-25.5, pcbTop + 14.5, -3.5));
+          addPinLabel(l298nComp, 'OUT2', new THREE.Vector3(-25.5, pcbTop + 10.0, 4.0));
+
+          addScrewTerminal(17.7, 0, 2, 'z');
+          addPinLabel(l298nComp, 'OUT4', new THREE.Vector3(25.5, pcbTop + 14.5, -3.5));
+          addPinLabel(l298nComp, 'OUT3', new THREE.Vector3(25.5, pcbTop + 10.0, 4.0));
+
+          addScrewTerminal(-11.5, 17.7, 3, 'x');
+          registerAnchor(
+            'l298n.V12',
+            l298nComp,
+            new THREE.Vector3(-16.58, pcbTop + 4.8, 21.5),
+            new THREE.Vector3(0, 0, 1),
+          );
+          registerAnchor(
+            'l298n.GND',
+            l298nComp,
+            new THREE.Vector3(-11.5, pcbTop + 4.8, 21.5),
+            new THREE.Vector3(0, 0, 1),
+          );
+          registerAnchor(
+            'l298n.V5',
+            l298nComp,
+            new THREE.Vector3(-6.42, pcbTop + 4.8, 21.5),
+            new THREE.Vector3(0, 0, 1),
+          );
+
+          addPinLabel(l298nComp, '12V', new THREE.Vector3(-17.8, pcbTop + 14.2, 22.8));
+          addPinLabel(l298nComp, 'GND', new THREE.Vector3(-11.5, pcbTop + 18.6, 22.8));
+          addPinLabel(l298nComp, '5V (NC)', new THREE.Vector3(-5.0, pcbTop + 14.2, 22.8), {
+            border: 'rgba(248, 113, 113, 0.9)',
+          });
+
+          const jumperMat = makeMat({ color: 0x0f172a, roughness: 0.45 });
+          const en5Base = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.5, 5.2), jumperMat);
+          en5Base.position.set(-11.5, pcbTop + 1.25, 10.0);
+          addMeshToComponent(l298nComp, en5Base);
+          const en5Cap = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 6.2, 5.4),
+            makeMat({ color: 0x1e293b, roughness: 0.4 }),
+          );
+          en5Cap.position.set(-11.5, pcbTop + 5.6, 10.0);
+          addMeshToComponent(l298nComp, en5Cap);
+          addPinLabel(l298nComp, '5V-EN (ON)', new THREE.Vector3(-11.5, pcbTop + 12.2, 9.5), {
+            scaleFactor: 0.095,
+          });
+
+          const hdrBase = new THREE.Mesh(new THREE.BoxGeometry(16.0, 2.5, 2.6), jumperMat);
+          hdrBase.position.set(8.85, pcbTop + 1.25, 18.2);
+          addMeshToComponent(l298nComp, hdrBase);
+
+          const logicPins = ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'];
+          logicPins.forEach((pinName, idx) => {
+            const px = 2.5 + idx * 2.54;
+            const pin = new THREE.Mesh(new THREE.BoxGeometry(0.65, 8.8, 0.65), silverMat);
+            pin.position.set(px, pcbTop + 4.4, 18.2);
+            addMeshToComponent(l298nComp, pin);
+
+            if (pinName === 'ENA') {
+              const rearPin = new THREE.Mesh(new THREE.BoxGeometry(0.65, 8.8, 0.65), silverMat);
+              rearPin.position.set(px, pcbTop + 4.4, 15.66);
+              addMeshToComponent(l298nComp, rearPin);
+              const cap = new THREE.Mesh(
+                new THREE.BoxGeometry(2.5, 6.2, 5.2),
+                makeMat({ color: 0x09090b, roughness: 0.35 }),
+              );
+              cap.position.set(px, pcbTop + 5.8, 16.93);
+              addMeshToComponent(l298nComp, cap);
+              addPinLabel(l298nComp, 'ENA (ON)', new THREE.Vector3(px - 0.8, pcbTop + 18.4, 16.5), {
+                scaleFactor: 0.095,
+              });
+            } else if (pinName === 'IN1') {
+              registerAnchor(
+                'l298n.IN1',
+                l298nComp,
+                new THREE.Vector3(px, pcbTop + 8.6, 18.2),
+                new THREE.Vector3(0, 1, 0),
+              );
+              addPinLabel(l298nComp, 'IN1', new THREE.Vector3(px, pcbTop + 13.8, 19.6));
+            } else if (pinName === 'IN2') {
+              registerAnchor(
+                'l298n.IN2',
+                l298nComp,
+                new THREE.Vector3(px, pcbTop + 8.6, 18.2),
+                new THREE.Vector3(0, 1, 0),
+              );
+              addPinLabel(l298nComp, 'IN2', new THREE.Vector3(px + 0.6, pcbTop + 18.2, 19.6));
+            } else if (pinName === 'IN3') {
+              addPinLabel(l298nComp, 'IN3', new THREE.Vector3(px + 0.8, pcbTop + 13.8, 19.6), {
+                scaleFactor: 0.09,
+              });
+            } else if (pinName === 'IN4') {
+              addPinLabel(l298nComp, 'IN4', new THREE.Vector3(px + 1.0, pcbTop + 18.2, 19.6), {
+                scaleFactor: 0.09,
+              });
+            } else if (pinName === 'ENB') {
+              addPinLabel(l298nComp, 'ENB', new THREE.Vector3(px + 1.6, pcbTop + 13.8, 19.6), {
+                scaleFactor: 0.09,
+              });
+            }
+          });
+
+          addCompLabel(l298nComp, 'L298N Motor Driver', new THREE.Vector3(0, 34, -8));
+        }
+
+        /* 3.9 12 V DC POWER ADAPTER */
+        const adapterComp = registerComponent({
+          id: 'adapter',
+          name: '12 V DC Power Adapter',
+          role: 'Supplies 12 V DC power exclusively to the L298N motor driver stage',
+          specs: [
+            'Output: 12 V DC via bare wire leads — Red (+) and Black (−)',
+            'Red (+) → L298N 12V terminal; Black (−) → L298N GND terminal',
+            'Does NOT power the Arduino Uno directly',
+          ],
+          nets: [
+            { net: '12V+', desc: 'Bare red wire (+) → L298N 12V terminal' },
+            { net: 'GND', desc: 'Bare black wire (−) → L298N GND terminal' },
+          ],
+          basePos: new THREE.Vector3(4, 3, 92),
+          explodeOffset: new THREE.Vector3(4, 20, 38),
+        });
+        {
+          const boxMat = makeMat({ color: 0x18181b, roughness: 0.55, metalness: 0.1 });
+          const prongMat = makeMat({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 });
+
+          const brick = new THREE.Mesh(new THREE.BoxGeometry(50, 28, 34), boxMat);
+          brick.position.set(0, 14, 0);
+          addMeshToComponent(adapterComp, brick);
+
+          [-6.35, 6.35].forEach((px) => {
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(1.6, 6.3, 15), prongMat);
+            blade.position.set(px, 14, 24.5);
+            addMeshToComponent(adapterComp, blade);
+          });
+
+          const boot = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.5, 8, 16), boxMat);
+          boot.rotation.x = Math.PI / 2;
+          boot.position.set(0, 11, -21);
+          addMeshToComponent(adapterComp, boot);
+
+          const jacket = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 9, 14), boxMat);
+          jacket.rotation.x = Math.PI / 2;
+          jacket.position.set(0, 11, -28.5);
+          addMeshToComponent(adapterComp, jacket);
+
+          const posSleeve = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.1, 1.1, 4, 12),
+            makeMat({ color: 0xdc2626, roughness: 0.4 }),
+          );
+          posSleeve.rotation.x = Math.PI / 2;
+          posSleeve.position.set(-4.5, 11, -33.5);
+          addMeshToComponent(adapterComp, posSleeve);
+
+          const negSleeve = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.1, 1.1, 4, 12),
+            makeMat({ color: 0x111827, roughness: 0.4 }),
+          );
+          negSleeve.rotation.x = Math.PI / 2;
+          negSleeve.position.set(4.5, 11, -33.5);
+          addMeshToComponent(adapterComp, negSleeve);
+
+          registerAnchor(
+            'adapter.pos',
+            adapterComp,
+            new THREE.Vector3(-4.5, 11, -35.2),
+            new THREE.Vector3(0, 0, -1),
+          );
+          registerAnchor(
+            'adapter.neg',
+            adapterComp,
+            new THREE.Vector3(4.5, 11, -35.2),
+            new THREE.Vector3(0, 0, -1),
+          );
+
+          addCompLabel(adapterComp, '12 V DC Adapter', new THREE.Vector3(0, 35, 0));
+          addPinLabel(adapterComp, '+12V', new THREE.Vector3(-7.5, 17, -34.5));
+          addPinLabel(adapterComp, '−GND', new THREE.Vector3(7.5, 17, -34.5));
+        }
+
+        /* 3.10 12 V PERISTALTIC PUMP */
+        const pumpComp = registerComponent({
+          id: 'pump',
+          name: '12 V Peristaltic Pump',
+          role: 'Positive-displacement roller pump dispensing water-based liquid at 0.80 mL/s',
+          specs: [
+            'DC motor housing: 30 × 30 × 45 mm with roller head on top (30 mm track diameter)',
+            'Tubing: 3 mm ID / 5 mm OD silicone tubing wrapped around the roller track',
+            'Motor leads: Red (+) ← L298N OUT1, Black (−) ← L298N OUT2',
+            'Calibrated flow rate: 0.80 mL/s; safe state is OFF',
+          ],
+          nets: [
+            { net: 'MOTOR+', desc: 'Pump red wire (+) ← L298N OUT1' },
+            { net: 'MOTOR-', desc: 'Pump black wire (−) ← L298N OUT2' },
+          ],
+          basePos: new THREE.Vector3(10, 3, -62),
+          explodeOffset: new THREE.Vector3(6, 62, -24),
+        });
+        let pumpRotor = null;
+        {
+          const mountMat = makeMat({ color: 0x334155, roughness: 0.55, metalness: 0.25 });
+          const motorMat = makeMat({ color: 0x94a3b8, roughness: 0.3, metalness: 0.8 });
+          const headMat = makeMat({ color: 0x1e293b, roughness: 0.45, metalness: 0.2 });
+          const rollerMat = makeMat({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 });
+          const coverMat = makeMat({
+            color: 0xe0f2fe,
+            roughness: 0.15,
+            metalness: 0.05,
+            transparent: true,
+            opacity: 0.34,
+          });
+
+          const base = new THREE.Mesh(new THREE.BoxGeometry(30, 6, 30), mountMat);
+          base.position.set(0, 3, 0);
+          addMeshToComponent(pumpComp, base);
+
+          const motor = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 14.5, 42, 28), motorMat);
+          motor.position.set(0, 24, 0);
+          addMeshToComponent(pumpComp, motor);
+
+          const posTab = new THREE.Mesh(
+            new THREE.BoxGeometry(4, 3.2, 3.2),
+            makeMat({ color: 0xdc2626, roughness: 0.4 }),
+          );
+          posTab.position.set(-15.2, 16, -4);
+          addMeshToComponent(pumpComp, posTab);
+          const negTab = new THREE.Mesh(
+            new THREE.BoxGeometry(4, 3.2, 3.2),
+            makeMat({ color: 0x111827, roughness: 0.4 }),
+          );
+          negTab.position.set(-15.2, 11.5, 4);
+          addMeshToComponent(pumpComp, negTab);
+
+          registerAnchor('pump.pos', pumpComp, new THREE.Vector3(-17.2, 16, -4), new THREE.Vector3(-1, 0, 0));
+          registerAnchor(
+            'pump.neg',
+            pumpComp,
+            new THREE.Vector3(-17.2, 11.5, 4),
+            new THREE.Vector3(-1, 0, 0),
+          );
+          addPinLabel(pumpComp, 'M+', new THREE.Vector3(-20.5, 20.5, -4));
+          addPinLabel(pumpComp, 'M−', new THREE.Vector3(-20.5, 15.5, 5.5));
+
+          const headBase = new THREE.Mesh(new THREE.CylinderGeometry(19, 19, 3, 32), headMat);
+          headBase.position.set(0, 46.5, 0);
+          addMeshToComponent(pumpComp, headBase);
+
+          const headWall = new THREE.Mesh(
+            new THREE.CylinderGeometry(18.5, 18.5, 14, 32, 1, true),
+            makeMat({
+              color: 0x334155,
+              roughness: 0.4,
+              metalness: 0.2,
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: 0.65,
+            }),
+          );
+          headWall.position.set(0, 55, 0);
+          addMeshToComponent(pumpComp, headWall);
+
+          pumpRotor = new THREE.Group();
+          pumpRotor.position.set(0, 55, 0);
+          pumpComp.group.add(pumpRotor);
+
+          const shaft = new THREE.Mesh(
+            new THREE.CylinderGeometry(3.2, 3.2, 13, 18),
+            makeMat({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 }),
+          );
+          addMeshToComponent(pumpComp, shaft, pumpRotor);
+
+          const hub = new THREE.Mesh(
+            new THREE.CylinderGeometry(9.5, 9.5, 3, 24),
+            makeMat({ color: 0x0284c7, roughness: 0.4 }),
+          );
+          hub.position.y = -4;
+          addMeshToComponent(pumpComp, hub, pumpRotor);
+
+          for (let r = 0; r < 3; r++) {
+            const ang = (r * Math.PI * 2) / 3;
+            const rx = Math.cos(ang) * 8.6;
+            const rz = Math.sin(ang) * 8.6;
+            const roller = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 11.2, 18), rollerMat);
+            roller.position.set(rx, 0, rz);
+            addMeshToComponent(pumpComp, roller, pumpRotor);
+
+            const pin = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.1, 1.1, 12.2, 12),
+              makeMat({ color: 0x64748b, metalness: 0.8 }),
+            );
+            pin.position.set(rx, 0, rz);
+            pumpRotor.add(pin);
+          }
+
+          const topCover = new THREE.Mesh(new THREE.CylinderGeometry(19, 19, 1.8, 32), coverMat);
+          topCover.position.set(0, 62.5, 0);
+          addMeshToComponent(pumpComp, topCover);
+
+          const portMat = makeMat({ color: 0x475569, roughness: 0.45 });
+          const inPort = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 6, 14), portMat);
+          inPort.rotation.z = Math.PI / 2;
+          inPort.position.set(17.5, 55, -10.5);
+          addMeshToComponent(pumpComp, inPort);
+
+          const outPort = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 6, 14), portMat);
+          outPort.rotation.z = Math.PI / 2;
+          outPort.position.set(17.5, 55, 10.5);
+          addMeshToComponent(pumpComp, outPort);
+
+          registerAnchor(
+            'pump.tubeIn',
+            pumpComp,
+            new THREE.Vector3(20.5, 55, -10.5),
+            new THREE.Vector3(1, 0, 0),
+          );
+          registerAnchor(
+            'pump.tubeOut',
+            pumpComp,
+            new THREE.Vector3(20.5, 55, 10.5),
+            new THREE.Vector3(1, 0, 0),
+          );
+          registerAnchor(
+            'pump.headCenter',
+            pumpComp,
+            new THREE.Vector3(0, 55, 0),
+            new THREE.Vector3(0, 1, 0),
+          );
+
+          addCompLabel(pumpComp, '12 V Peristaltic Pump', new THREE.Vector3(0, 74, 0));
+        }
+
+        /* 3.11 RESERVOIR CUP (SOURCE) */
+        const reservoirComp = registerComponent({
+          id: 'reservoir',
+          name: 'Reservoir Cup (Source)',
+          role: 'Holds the water-based source liquid feeding the peristaltic pump inlet tube',
+          specs: [
+            'Dimensions: 64 mm OD × 74 mm height',
+            'Silicone inlet tube (3 mm ID / 5 mm OD) submerged near the base',
+          ],
+          nets: [],
+          basePos: new THREE.Vector3(118, 3, -62),
+          explodeOffset: new THREE.Vector3(34, 34, -22),
+        });
+        let reservoirWater = null;
+        {
+          const cupMat = makeMat({
+            color: 0xe2e8f0,
+            roughness: 0.15,
+            metalness: 0.05,
+            transparent: true,
+            opacity: 0.34,
+            side: THREE.DoubleSide,
+          });
+          const wall = new THREE.Mesh(new THREE.CylinderGeometry(32, 29, 74, 32, 1, true), cupMat);
+          wall.position.set(0, 37, 0);
+          addMeshToComponent(reservoirComp, wall);
+
+          const bottom = new THREE.Mesh(new THREE.CylinderGeometry(29, 29, 2.5, 32), cupMat);
+          bottom.position.set(0, 1.25, 0);
+          addMeshToComponent(reservoirComp, bottom);
+
+          const waterMat = makeMat({
+            color: 0x0ea5e9,
+            roughness: 0.15,
+            metalness: 0.05,
+            transparent: true,
+            opacity: 0.56,
+          });
+          reservoirWater = new THREE.Mesh(new THREE.CylinderGeometry(28.8, 27.5, 1, 28), waterMat);
+          reservoirWater.scale.y = 56;
+          reservoirWater.position.set(0, 2.5 + 28, 0);
+          addMeshToComponent(reservoirComp, reservoirWater);
+
+          registerAnchor(
+            'reservoir.tubeRim',
+            reservoirComp,
+            new THREE.Vector3(-28, 77, -2),
+            new THREE.Vector3(-1, 0.3, 0),
+          );
+          registerAnchor(
+            'reservoir.tubeTip',
+            reservoirComp,
+            new THREE.Vector3(-14, 9, -2),
+            new THREE.Vector3(0, 1, 0),
+          );
+
+          addCompLabel(reservoirComp, 'Reservoir Cup', new THREE.Vector3(0, 86, 0));
+        }
+
+        /* 3.12 DIGITAL SCALE (0.01 g) */
+        const scaleComp = registerComponent({
+          id: 'scale',
+          name: 'Digital Scale (0.01 g)',
+          role: 'Measures dispensed water mass to 0.01 g resolution beneath the collection cup',
+          specs: [
+            'Resolution: 0.01 g (live readout synced with simulation)',
+            'Platform: 70 × 70 mm stainless weighing pan',
+            'Base footprint: 94 × 108 × 16 mm',
+          ],
+          nets: [],
+          basePos: new THREE.Vector3(118, 3, 44),
+          explodeOffset: new THREE.Vector3(34, 16, 20),
+        });
+        let lcdCtx = null;
+        let lcdTexture = null;
+        {
+          const bodyMat = makeMat({ color: 0x334155, roughness: 0.5, metalness: 0.2 });
+          const panMat = makeMat({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 });
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(94, 16, 108), bodyMat);
+          body.position.set(0, 8, 0);
+          addMeshToComponent(scaleComp, body);
+
+          const pan = new THREE.Mesh(new THREE.BoxGeometry(70, 3, 70), panMat);
+          pan.position.set(0, 17.5, -6);
+          addMeshToComponent(scaleComp, pan);
+
+          const lcdCanvas = document.createElement('canvas');
+          lcdCanvas.width = 256;
+          lcdCanvas.height = 96;
+          lcdCtx = lcdCanvas.getContext('2d');
+          lcdTexture = new THREE.CanvasTexture(lcdCanvas);
+
+          const lcdPanel = new THREE.Mesh(
+            new THREE.BoxGeometry(52, 14, 2),
+            makeMat({ map: lcdTexture, roughness: 0.2, emissive: 0x0f2922, emissiveIntensity: 0.4 }),
+          );
+          lcdPanel.position.set(0, 11.5, 52.5);
+          lcdPanel.rotation.x = -0.55;
+          addMeshToComponent(scaleComp, lcdPanel);
+
+          addCompLabel(scaleComp, 'Digital Scale (0.01 g)', new THREE.Vector3(0, 26, 48), {
+            scaleFactor: 0.14,
+          });
+        }
+
+        // Writes the weight on the scale.
+        function updateScaleLCD(grams) {
+          if (!lcdCtx || !lcdTexture) return;
+          lcdCtx.fillStyle = '#0f2922';
+          lcdCtx.fillRect(0, 0, 256, 96);
+          lcdCtx.strokeStyle = '#34d399';
+          lcdCtx.lineWidth = 4;
+          lcdCtx.strokeRect(4, 4, 248, 88);
+          lcdCtx.fillStyle = '#6ee7b7';
+          lcdCtx.font = 'bold 44px monospace';
+          lcdCtx.textAlign = 'right';
+          lcdCtx.textBaseline = 'middle';
+          lcdCtx.fillText(`${grams.toFixed(2)} g`, 236, 52);
+          lcdCtx.fillStyle = '#34d399';
+          lcdCtx.font = 'bold 14px sans-serif';
+          lcdCtx.textAlign = 'left';
+          lcdCtx.fillText('0.01 g', 14, 22);
+          lcdTexture.needsUpdate = true;
+        }
+        updateScaleLCD(0);
+
+        /* 3.13 COLLECTION CUP */
+        const collectionComp = registerComponent({
+          id: 'collection',
+          name: 'Collection Cup',
+          role: 'Receives dispensed liquid from the peristaltic pump outlet tube on the digital scale',
+          specs: [
+            'Dimensions: 54 mm OD × 66 mm height',
+            'Sits centered on the 0.01 g digital scale weighing pan',
+            'Liquid level rises live as water dispenses',
+          ],
+          nets: [],
+          basePos: new THREE.Vector3(118, 22, 38),
+          explodeOffset: new THREE.Vector3(34, 62, 20),
+        });
+        let collectionWater = null;
+        let dispenseStream = null;
+        {
+          const cupMat = makeMat({
+            color: 0xe2e8f0,
+            roughness: 0.15,
+            metalness: 0.05,
+            transparent: true,
+            opacity: 0.34,
+            side: THREE.DoubleSide,
+          });
+          const wall = new THREE.Mesh(new THREE.CylinderGeometry(27, 24, 66, 32, 1, true), cupMat);
+          wall.position.set(0, 33, 0);
+          addMeshToComponent(collectionComp, wall);
+
+          const bottom = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 2.2, 32), cupMat);
+          bottom.position.set(0, 1.1, 0);
+          addMeshToComponent(collectionComp, bottom);
+
+          const waterMat = makeMat({
+            color: 0x0ea5e9,
+            roughness: 0.15,
+            metalness: 0.05,
+            transparent: true,
+            opacity: 0.62,
+          });
+          collectionWater = new THREE.Mesh(new THREE.CylinderGeometry(23.5, 22.8, 1, 28), waterMat);
+          collectionWater.visible = false;
+          addMeshToComponent(collectionComp, collectionWater);
+
+          const streamMat = makeMat({ color: 0x38bdf8, roughness: 0.1, transparent: true, opacity: 0.78 });
+          dispenseStream = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1, 12), streamMat);
+          dispenseStream.visible = false;
+          collectionComp.group.add(dispenseStream);
+
+          registerAnchor(
+            'collection.tubeRim',
+            collectionComp,
+            new THREE.Vector3(-22, 68, -8),
+            new THREE.Vector3(-1, 0.3, 0),
+          );
+          registerAnchor(
+            'collection.tubeTip',
+            collectionComp,
+            new THREE.Vector3(-8, 57, -4),
+            new THREE.Vector3(0, -1, 0),
+          );
+
+          addCompLabel(collectionComp, 'Collection Cup', new THREE.Vector3(0, 77, 0));
+        }
+
+        /* ================================================================
+         4. REVISED NETLIST WIRES (CatmullRom TubeGeometry, radius 0.6 mm)
+         ================================================================ */
+        const wireGroup = new THREE.Group();
+        scene.add(wireGroup);
+
+        const NET_DEFS = {
+          '12V+': { color: 0xdc2626, hex: '#dc2626', label: '12V+' },
+          GND: { color: 0x1e293b, hex: '#1e293b', label: 'GND' },
+          '5V': { color: 0xdc2626, hex: '#dc2626', label: '5V' },
+          'IN1/D9': { color: 0x16a34a, hex: '#16a34a', label: 'IN1/D9' },
+          'IN2/D8': { color: 0xeab308, hex: '#eab308', label: 'IN2/D8' },
+          'MANUAL/D2': { color: 0x2563eb, hex: '#2563eb', label: 'MANUAL/D2' },
+          'SELECT/D3': { color: 0x2563eb, hex: '#2563eb', label: 'SELECT/D3' },
+          'GO/D4': { color: 0x2563eb, hex: '#2563eb', label: 'GO/D4' },
+          'BUZZER/D6': { color: 0xf97316, hex: '#f97316', label: 'BUZZER/D6' },
+          'I2C SDA/A4': { color: 0xf8fafc, hex: '#f8fafc', label: 'I2C SDA/A4' },
+          'I2C SCL/A5': { color: 0x94a3b8, hex: '#94a3b8', label: 'I2C SCL/A5' },
+          'MOTOR+': { color: 0xdc2626, hex: '#dc2626', label: 'MOTOR+' },
+          'MOTOR-': { color: 0x1e293b, hex: '#1e293b', label: 'MOTOR-' },
+        };
+
+        /* Strictly the revised netlist — 21 hookup wires, zero invented connections */
+        const WIRE_SPECS = [
+          /* Power */
+          {
+            net: '12V+',
+            from: 'adapter.pos',
+            to: 'l298n.V12',
+            color: 0xdc2626,
+            stubA: 9,
+            stubB: 9,
+            lift: 2,
+            laneX: -4,
+            showBadge: true,
+          },
+          {
+            net: 'GND',
+            from: 'adapter.neg',
+            to: 'l298n.GND',
+            color: 0x1e293b,
+            stubA: 9,
+            stubB: 9,
+            lift: 2,
+            laneX: 3,
+            showBadge: true,
+          },
+          {
+            net: 'GND',
+            from: 'l298n.GND',
+            to: 'uno.GND_PWR',
+            color: 0x1e293b,
+            stubA: 12,
+            stubB: 10,
+            lift: 10,
+            viaOffset: [0, 6, 14],
+            showBadge: true,
+            badgeText: 'GND (COMMON)',
+          },
+          {
+            net: '5V',
+            from: 'uno.V5',
+            to: 'breadboard.v5RailIn',
+            color: 0xdc2626,
+            stubA: 9,
+            stubB: 10,
+            lift: 14,
+            viaOffset: [-34, 14, 4],
+            showBadge: true,
+            badgeText: '5V',
+          },
+          {
+            net: 'GND',
+            from: 'uno.GND_TOP',
+            to: 'breadboard.gndRailOut',
+            color: 0x1e293b,
+            stubA: 10,
+            stubB: 10,
+            lift: 9,
+            laneX: -4,
+          },
+
+          /* Motor driver */
+          {
+            net: 'IN1/D9',
+            from: 'uno.D9',
+            to: 'l298n.IN1',
+            color: 0x16a34a,
+            stubA: 12,
+            stubB: 12,
+            lift: 18,
+            viaOffset: [-14, 16, 8],
+            showBadge: true,
+          },
+          {
+            net: 'IN2/D8',
+            from: 'uno.D8',
+            to: 'l298n.IN2',
+            color: 0xeab308,
+            stubA: 12,
+            stubB: 12,
+            lift: 14,
+            viaOffset: [-10, 12, 13],
+            showBadge: true,
+          },
+          {
+            net: 'MOTOR+',
+            from: 'l298n.OUT1',
+            to: 'pump.pos',
+            color: 0xdc2626,
+            stubA: 10,
+            stubB: 10,
+            lift: 8,
+            viaOffset: [-14, 6, 0],
+            showBadge: true,
+          },
+          {
+            net: 'MOTOR-',
+            from: 'l298n.OUT2',
+            to: 'pump.neg',
+            color: 0x1e293b,
+            stubA: 10,
+            stubB: 10,
+            lift: 4,
+            viaOffset: [-18, 2, 4],
+            showBadge: true,
+          },
+
+          /* Buttons and buzzer (via breadboard GND rail) */
+          {
+            net: 'MANUAL/D2',
+            from: 'uno.D2',
+            to: 'btnManual.pinSig',
+            color: 0x2563eb,
+            stubA: 9,
+            stubB: 9,
+            lift: 14,
+            viaOffset: [-8, 12, -2],
+            showBadge: true,
+          },
+          {
+            net: 'GND',
+            from: 'btnManual.pinGnd',
+            to: 'breadboard.gndMan',
+            color: 0x1e293b,
+            stubA: 5,
+            stubB: 5,
+            lift: 4,
+          },
+
+          {
+            net: 'SELECT/D3',
+            from: 'uno.D3',
+            to: 'btnSelect.pinSig',
+            color: 0x2563eb,
+            stubA: 9,
+            stubB: 9,
+            lift: 17,
+            viaOffset: [-4, 15, -1],
+            showBadge: true,
+          },
+          {
+            net: 'GND',
+            from: 'btnSelect.pinGnd',
+            to: 'breadboard.gndSel',
+            color: 0x1e293b,
+            stubA: 5,
+            stubB: 5,
+            lift: 4,
+          },
+
+          {
+            net: 'GO/D4',
+            from: 'uno.D4',
+            to: 'btnGo.pinSig',
+            color: 0x2563eb,
+            stubA: 9,
+            stubB: 9,
+            lift: 11,
+            viaOffset: [0, 9, 0],
+            showBadge: true,
+          },
+          {
+            net: 'GND',
+            from: 'btnGo.pinGnd',
+            to: 'breadboard.gndGo',
+            color: 0x1e293b,
+            stubA: 5,
+            stubB: 5,
+            lift: 4,
+          },
+
+          {
+            net: 'BUZZER/D6',
+            from: 'uno.D6',
+            to: 'buzzer.pinPos',
+            color: 0xf97316,
+            stubA: 9,
+            stubB: 9,
+            lift: 19,
+            viaOffset: [4, 17, 1],
+            showBadge: true,
+          },
+          {
+            net: 'GND',
+            from: 'buzzer.pinNeg',
+            to: 'breadboard.gndBuz',
+            color: 0x1e293b,
+            stubA: 5,
+            stubB: 5,
+            lift: 4,
+          },
+
+          /* I2C LCD (4 wires only — routed cleanly on left/front away from pump wires) */
+          {
+            net: 'GND',
+            from: 'lcd.GND',
+            to: 'breadboard.gndLcd',
+            color: 0x1e293b,
+            stubA: 10,
+            stubB: 10,
+            lift: 12,
+            viaOffset: [-18, 12, -2],
+          },
+          {
+            net: '5V',
+            from: 'lcd.VCC',
+            to: 'breadboard.v5Lcd',
+            color: 0xdc2626,
+            stubA: 12,
+            stubB: 10,
+            lift: 16,
+            viaOffset: [-22, 16, 2],
+          },
+          {
+            net: 'I2C SDA/A4',
+            from: 'uno.A4',
+            to: 'lcd.SDA',
+            color: 0xf8fafc,
+            stubA: 9,
+            stubB: 11,
+            lift: 10,
+            viaOffset: [-4, 9, -2],
+            showBadge: true,
+            badgeText: 'I2C SDA (A4)',
+          },
+          {
+            net: 'I2C SCL/A5',
+            from: 'uno.A5',
+            to: 'lcd.SCL',
+            color: 0x94a3b8,
+            stubA: 9,
+            stubB: 13,
+            lift: 6,
+            viaOffset: [2, 5, 4],
+            showBadge: true,
+            badgeText: 'I2C SCL (A5)',
+          },
+        ];
+
+        const wireEntries = [];
+        const WIRE_RADIUS = 0.6;
+
+        WIRE_SPECS.forEach((spec) => {
+          const mat = makeMat({
+            color: spec.color,
+            roughness: 0.42,
+            metalness: 0.08,
+            transparent: true,
+            opacity: 1.0,
+          });
+          const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+          mesh.castShadow = true;
+          mesh.userData.wireNet = spec.net;
+          wireGroup.add(mesh);
+
+          let badge = null;
+          if (spec.showBadge) {
+            badge = createLabelSprite(spec.badgeText || spec.net, {
+              fontSize: 20,
+              padX: 8,
+              padY: 4,
+              scaleFactor: 0.105,
+              bg: 'rgba(15, 23, 42, 0.92)',
+              border: NET_DEFS[spec.net].hex,
+            });
+            badge.visible = false;
+            scene.add(badge);
+            netNameLabels.push({ sprite: badge, net: spec.net });
+          }
+
+          wireEntries.push({ spec, mesh, mat, badge });
+        });
+
+        /* USB Cable (Laptop -> Arduino Uno USB-B) */
+        const usbCableMat = makeMat({ color: 0x334155, roughness: 0.55, metalness: 0.15 });
+        const usbCableMesh = new THREE.Mesh(new THREE.BufferGeometry(), usbCableMat);
+        usbCableMesh.castShadow = true;
+        scene.add(usbCableMesh);
+
+        /* Silicone Tubing (3 mm ID / 5 mm OD -> outer radius 2.5 mm) + Liquid Flow Particles */
+        const tubeMat = makeMat({
+          color: 0xe0f2fe,
+          roughness: 0.2,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.46,
+        });
+        const siliconeTubeMesh = new THREE.Mesh(new THREE.BufferGeometry(), tubeMat);
+        scene.add(siliconeTubeMesh);
+
+        const LIQUID_PARTICLE_COUNT = 30;
+        const liquidParticles = [];
+        const particleGeo = new THREE.SphereGeometry(1.45, 10, 8);
+        const particleMat = makeMat({
+          color: 0x0ea5e9,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.5,
+          roughness: 0.2,
+        });
+        const particleGroup = new THREE.Group();
+        scene.add(particleGroup);
+        for (let i = 0; i < LIQUID_PARTICLE_COUNT; i++) {
+          const p = new THREE.Mesh(particleGeo, particleMat);
+          particleGroup.add(p);
+          liquidParticles.push(p);
+        }
+
+        let currentSiliconeCurve = null;
+
+        const tmpA = new THREE.Vector3();
+        const tmpB = new THREE.Vector3();
+        const tmpDirA = new THREE.Vector3();
+        const tmpDirB = new THREE.Vector3();
+        const tmpQuat = new THREE.Quaternion();
+
+        // Works out the path of a wire between two anchors.
+        function buildWirePoints(spec) {
+          const a = anchors.get(spec.from);
+          const b = anchors.get(spec.to);
+          a.obj.getWorldPosition(tmpA);
+          b.obj.getWorldPosition(tmpB);
+          a.obj.getWorldQuaternion(tmpQuat);
+          tmpDirA.copy(a.exitDir).applyQuaternion(tmpQuat).normalize();
+          b.obj.getWorldQuaternion(tmpQuat);
+          tmpDirB.copy(b.exitDir).applyQuaternion(tmpQuat).normalize();
+
+          const p0 = tmpA.clone();
+          const p1 = tmpA.clone().addScaledVector(tmpDirA, spec.stubA || 8);
+          const pEnd = tmpB.clone();
+          const pPreEnd = tmpB.clone().addScaledVector(tmpDirB, spec.stubB || 8);
+
+          const mid = p1.clone().add(pPreEnd).multiplyScalar(0.5);
+          const topY = Math.max(p1.y, pPreEnd.y) + (spec.lift || 6);
+          mid.y = topY;
+          if (spec.laneX) mid.x += spec.laneX;
+          if (spec.viaOffset) {
+            mid.x += spec.viaOffset[0];
+            mid.y = Math.max(p1.y, pPreEnd.y) + spec.viaOffset[1];
+            mid.z += spec.viaOffset[2];
+          }
+
+          const q1 = p1.clone().lerp(mid, 0.45);
+          q1.y = Math.max(q1.y, p1.y + (spec.lift || 6) * 0.45);
+          const q2 = mid.clone().lerp(pPreEnd, 0.55);
+          q2.y = Math.max(q2.y, pPreEnd.y + (spec.lift || 6) * 0.45);
+
+          return [p0, p1, q1, mid, q2, pPreEnd, pEnd];
+        }
+
+        // Redraws every wire after parts have moved.
+        function rebuildAllConnections() {
+          scene.updateMatrixWorld(true);
+
+          wireEntries.forEach((entry) => {
+            const pts = buildWirePoints(entry.spec);
+            const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.22);
+            const len = curve.getLength();
+            const segs = Math.max(24, Math.min(72, Math.round(len * 0.65)));
+
+            if (entry.mesh.geometry) entry.mesh.geometry.dispose();
+            entry.mesh.geometry = new THREE.TubeGeometry(curve, segs, WIRE_RADIUS, 8, false);
+
+            if (entry.badge) {
+              const mp = curve.getPointAt(0.5);
+              entry.badge.position.set(mp.x, mp.y + 6.5, mp.z);
+            }
+          });
+
+          /* USB Cable */
+          const usbA = anchors.get('laptop.usbPort').obj.getWorldPosition(new THREE.Vector3());
+          const usbB = anchors.get('uno.USB_B').obj.getWorldPosition(new THREE.Vector3());
+          const usbPts = [
+            usbA,
+            usbA.clone().add(new THREE.Vector3(14, 0, 0)),
+            new THREE.Vector3(
+              (usbA.x + usbB.x) * 0.5,
+              Math.max(usbA.y, usbB.y) + 14,
+              (usbA.z + usbB.z) * 0.5,
+            ),
+            usbB.clone().add(new THREE.Vector3(-14, 0, 0)),
+            usbB,
+          ];
+          const usbCurve = new THREE.CatmullRomCurve3(usbPts);
+          if (usbCableMesh.geometry) usbCableMesh.geometry.dispose();
+          usbCableMesh.geometry = new THREE.TubeGeometry(usbCurve, 36, 1.8, 10, false);
+
+          /* Continuous Silicone Tubing */
+          const resTip = anchors.get('reservoir.tubeTip').obj.getWorldPosition(new THREE.Vector3());
+          const resRim = anchors.get('reservoir.tubeRim').obj.getWorldPosition(new THREE.Vector3());
+          const pumpIn = anchors.get('pump.tubeIn').obj.getWorldPosition(new THREE.Vector3());
+          const pumpCenter = anchors.get('pump.headCenter').obj.getWorldPosition(new THREE.Vector3());
+          const pumpOut = anchors.get('pump.tubeOut').obj.getWorldPosition(new THREE.Vector3());
+          const colRim = anchors.get('collection.tubeRim').obj.getWorldPosition(new THREE.Vector3());
+          const colTip = anchors.get('collection.tubeTip').obj.getWorldPosition(new THREE.Vector3());
+
+          const tubePts = [
+            resTip,
+            new THREE.Vector3(resTip.x - 4, (resTip.y + resRim.y) * 0.55, resTip.z),
+            resRim,
+            new THREE.Vector3(
+              (resRim.x + pumpIn.x) * 0.5,
+              Math.max(resRim.y, pumpIn.y) + 12,
+              (resRim.z + pumpIn.z) * 0.5,
+            ),
+            pumpIn,
+          ];
+
+          const trackR = 13.8;
+          const arcSteps = 12;
+          const startAng = -0.62;
+          const endAng = -Math.PI * 2 + 0.62;
+          for (let i = 0; i <= arcSteps; i++) {
+            const a = startAng + ((endAng - startAng) * i) / arcSteps;
+            tubePts.push(
+              new THREE.Vector3(
+                pumpCenter.x + Math.cos(a) * trackR,
+                pumpCenter.y,
+                pumpCenter.z + Math.sin(a) * trackR,
+              ),
+            );
+          }
+
+          tubePts.push(
+            pumpOut,
+            new THREE.Vector3(
+              (pumpOut.x + colRim.x) * 0.5 - 6,
+              Math.max(pumpOut.y, colRim.y) + 16,
+              (pumpOut.z + colRim.z) * 0.5,
+            ),
+            colRim,
+            new THREE.Vector3(colTip.x - 4, colRim.y - 3, colTip.z),
+            colTip,
+          );
+
+          currentSiliconeCurve = new THREE.CatmullRomCurve3(tubePts, false, 'catmullrom', 0.3);
+          if (siliconeTubeMesh.geometry) siliconeTubeMesh.geometry.dispose();
+          siliconeTubeMesh.geometry = new THREE.TubeGeometry(currentSiliconeCurve, 120, 2.5, 12, false);
+        }
+
+        rebuildAllConnections();
+
+        /* ================================================================
+         5. EXPLODE ANIMATION (SMOOTH EASING)
+         ================================================================ */
+        let targetExplode = 0;
+        let currentExplode = 0;
+
+        // Slow start, slow stop.
+        function easeInOutCubic(t) {
+          return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        // Moves every part between assembled (0) and pulled apart (1).
+        function applyExplode(t) {
+          const eased = easeInOutCubic(t);
+          components.forEach((comp) => {
+            comp.group.position.copy(comp.basePos).addScaledVector(comp.explodeOffset, eased);
+          });
+          rebuildAllConnections();
+        }
+
+        /* ================================================================
+         6. NET HIGHLIGHTING & VISIBILITY TOGGLES
+         ================================================================ */
+        let activeNet = '';
+        let showLabels = true;
+        let showWires = true;
+        let showNetNames = false;
+        let wireframeMode = false;
+
+        const netSelect = document.getElementById('netSelect');
+        const netPillsEl = document.getElementById('netPills');
+
+        Object.entries(NET_DEFS).forEach(([netName, def]) => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'net-pill';
+          pill.dataset.net = netName;
+          const sw = document.createElement('span');
+          sw.className = 'swatch';
+          sw.style.background = def.hex;
+          pill.appendChild(sw);
+          pill.appendChild(document.createTextNode(netName));
+          pill.addEventListener('click', () => setActiveNet(activeNet === netName ? '' : netName));
+          netPillsEl.appendChild(pill);
+        });
+
+        // Applies the display check boxes.
+        function updateVisibilityAndHighlight() {
+          componentLabels.forEach((sp) => {
+            sp.visible = showLabels;
+          });
+          pinLabels.forEach((sp) => {
+            sp.visible = showLabels;
+          });
+
+          wireEntries.forEach((entry) => {
+            entry.mesh.visible = showWires;
+            const matches = !activeNet || entry.spec.net === activeNet;
+
+            if (!activeNet) {
+              entry.mat.opacity = 1.0;
+              entry.mat.emissive.setHex(0x000000);
+              entry.mat.emissiveIntensity = 0;
+            } else if (matches) {
+              entry.mat.opacity = 1.0;
+              const glowHex = entry.spec.color === 0x1e293b ? 0x38bdf8 : entry.spec.color;
+              entry.mat.emissive.setHex(glowHex);
+              entry.mat.emissiveIntensity = 0.95;
+            } else {
+              entry.mat.opacity = 0.14;
+              entry.mat.emissive.setHex(0x000000);
+              entry.mat.emissiveIntensity = 0;
+            }
+          });
+
+          netNameLabels.forEach((item) => {
+            const netMatch = activeNet && item.net === activeNet;
+            item.sprite.visible = showWires && (showNetNames || netMatch);
+          });
+
+          netSelect.value = activeNet;
+          netPillsEl.querySelectorAll('.net-pill').forEach((p) => {
+            p.classList.toggle('active', p.dataset.net === activeNet);
+          });
+        }
+
+        // Highlights one net, or all of them.
+        function setActiveNet(net) {
+          activeNet = net || '';
+          updateVisibilityAndHighlight();
+        }
+
+        netSelect.addEventListener('change', () => setActiveNet(netSelect.value));
+        document.getElementById('clearNetBtn').addEventListener('click', () => setActiveNet(''));
+
+        document.getElementById('chkLabels').addEventListener('change', (e) => {
+          showLabels = e.target.checked;
+          updateVisibilityAndHighlight();
+        });
+        document.getElementById('chkWires').addEventListener('change', (e) => {
+          showWires = e.target.checked;
+          updateVisibilityAndHighlight();
+        });
+        document.getElementById('chkNetNames').addEventListener('change', (e) => {
+          showNetNames = e.target.checked;
+          updateVisibilityAndHighlight();
+        });
+        document.getElementById('chkWireframe').addEventListener('change', (e) => {
+          wireframeMode = e.target.checked;
+          allMeshMaterials.forEach((m) => {
+            m.wireframe = wireframeMode;
+          });
+        });
+
+        /* ================================================================
+         7. SIMULATION ENGINE (MANUAL, SELECT, GO, MAX RUNTIME, E-STOP, LCD)
+         ================================================================ */
+        const PRESETS = [2, 5, 10, 15, 20];
+        const FLOW_RATE = 0.8; // mL/s
+        const MAX_RUNTIME_SEC = 30.0;
+        const MAX_RESERVOIR_ML = 120.0;
+        const MAX_CUP_ML = 100.0;
+
+        const simState = {
+          enabled: true,
+          presetIndex: 2, // 10 mL default
+          manualActive: false,
+          goActive: false,
+          goRemainingSec: 0,
+          continuousRunSec: 0,
+          fault: false,
+          faultName: '',
+          faultBannerSec: 0,
+          lastDone: false,
+          dispensedMl: 0,
+          reservoirMl: MAX_RESERVOIR_ML,
+          flowPhase: 0,
+          elapsedRunSec: 0,
+        };
+
+        const presetReadout = document.getElementById('presetReadout');
+        const scaleReadout = document.getElementById('scaleReadout');
+        const timerReadout = document.getElementById('timerReadout');
+        const lcdStateReadout = document.getElementById('lcdStateReadout');
+        const logicChip = document.getElementById('logicChip');
+        const alarmChip = document.getElementById('alarmChip');
+        const buzzerChip = document.getElementById('buzzerChip');
+        const simManualBtn = document.getElementById('simManualBtn');
+        const simSelectBtn = document.getElementById('simSelectBtn');
+        const simGoBtn = document.getElementById('simGoBtn');
+        const faultSelect = document.getElementById('faultSelect');
+        const simFaultBtn = document.getElementById('simFaultBtn');
+        const simToggle = document.getElementById('simToggle');
+
+        // True while the pump should be turning.
+        function isPumpRunning() {
+          return simState.enabled && !simState.fault && (simState.manualActive || simState.goActive);
+        }
+
+        // Chooses what the LCD should say.
+        function refreshI2CLCD() {
+          const preset = PRESETS[simState.presetIndex];
+          const running = isPumpRunning();
+          if (simState.fault && simState.faultBannerSec > 0) {
+            updateI2CLCD('ALARM', simState.faultName, true);
+            lcdStateReadout.textContent = `ALARM (${simState.faultName})`;
+          } else if (simState.fault) {
+            updateI2CLCD(`Preset: ${preset} mL`, 'ALARM', true);
+            lcdStateReadout.textContent = 'ALARM';
+          } else if (running) {
+            updateI2CLCD(`Preset: ${preset} mL`, 'Running', false);
+            lcdStateReadout.textContent = 'Running';
+          } else if (simState.lastDone) {
+            updateI2CLCD(`Preset: ${preset} mL`, 'Done', false);
+            lcdStateReadout.textContent = 'Done';
+          } else {
+            updateI2CLCD(`Preset: ${preset} mL`, 'Idle', false);
+            lcdStateReadout.textContent = 'Idle';
+          }
+        }
+
+        // Copies the simulation state to the side panel.
+        function syncSimUI() {
+          const running = isPumpRunning();
+          const preset = PRESETS[simState.presetIndex];
+
+          presetReadout.textContent = `${preset} mL`;
+          scaleReadout.textContent = `${simState.dispensedMl.toFixed(2)} g`;
+          timerReadout.textContent = simState.goActive
+            ? `${simState.goRemainingSec.toFixed(1)} s`
+            : `${simState.elapsedRunSec.toFixed(1)} s`;
+
+          if (running) {
+            logicChip.textContent = 'IN1 HIGH / IN2 LOW';
+            logicChip.className = 'chip ok';
+          } else {
+            logicChip.textContent = 'IN1 LOW / IN2 LOW';
+            logicChip.className = 'chip';
+          }
+
+          alarmChip.style.display = simState.fault ? 'inline-flex' : 'none';
+          alarmChip.textContent = simState.fault ? `ALARM: ${simState.faultName}` : 'ALARM';
+          buzzerChip.style.display = simState.fault ? 'inline-flex' : 'none';
+          buzzerChip.className = simState.fault ? 'chip buzzer-pulse' : 'chip';
+
+          simManualBtn.classList.toggle('btn-active', simState.manualActive && !simState.fault);
+          simGoBtn.classList.toggle('btn-active', simState.goActive && !simState.fault);
+          simFaultBtn.classList.toggle('armed', simState.fault);
+          simFaultBtn.textContent = simState.fault ? 'Clear fault' : 'Trigger fault';
+
+          const disabled = !simState.enabled;
+          simManualBtn.disabled = disabled || simState.fault;
+          simSelectBtn.disabled = disabled;
+          simGoBtn.disabled = disabled || simState.fault;
+          simFaultBtn.disabled = disabled;
+          faultSelect.disabled = disabled;
+
+          buttonPlungers.btnManual.pressed = simState.manualActive && !simState.fault;
+          buttonPlungers.btnGo.pressed = simState.goActive && !simState.fault;
+
+          refreshI2CLCD();
+        }
+
+        // Plays a quick button press.
+        function triggerBriefPress(btnId) {
+          const p = buttonPlungers[btnId];
+          if (!p) return;
+          p.pressed = true;
+          setTimeout(() => {
+            if (btnId === 'btnSelect') p.pressed = false;
+          }, 180);
+        }
+
+        // SELECT: goes to the next preset volume.
+        function handleSelectPress() {
+          if (!simState.enabled) return;
+          simState.presetIndex = (simState.presetIndex + 1) % PRESETS.length;
+          simState.lastDone = false;
+          triggerBriefPress('btnSelect');
+          syncSimUI();
+        }
+
+        // GO: starts dispensing the chosen volume.
+        function handleGoPress() {
+          if (!simState.enabled || simState.fault) return;
+          if (simState.goActive) {
+            simState.goActive = false;
+            simState.goRemainingSec = 0;
+            simState.continuousRunSec = 0;
+          } else {
+            simState.manualActive = false;
+            simState.lastDone = false;
+            simState.goActive = true;
+            simState.goRemainingSec = PRESETS[simState.presetIndex] / FLOW_RATE;
+            simState.elapsedRunSec = 0;
+            simState.continuousRunSec = 0;
+          }
+          syncSimUI();
+        }
+
+        // Stops the pump and raises the alarm.
+        function triggerFault(name) {
+          const faultLabel = name === 'E-STOP' ? 'E-STOP' : 'MAX RUNTIME';
+          simState.fault = true;
+          simState.faultName = faultLabel;
+          simState.faultBannerSec = 2.0;
+          simState.manualActive = false;
+          simState.goActive = false;
+          simState.goRemainingSec = 0;
+          simState.continuousRunSec = 0;
+          simState.lastDone = false;
+          syncSimUI();
+        }
+
+        // Sets or clears the chosen fault.
+        function toggleFault() {
+          if (!simState.enabled) return;
+          if (simState.fault) {
+            simState.fault = false;
+            simState.faultName = '';
+            simState.faultBannerSec = 0;
+          } else {
+            triggerFault(faultSelect.value);
+          }
+          syncSimUI();
+        }
+
+        /* MANUAL: pressing during GO triggers E-STOP; otherwise supports hold-to-run or tap toggle */
+        let manualDownTime = 0;
+        let manualWasActive = false;
+        simManualBtn.addEventListener('pointerdown', (e) => {
+          if (!simState.enabled || simState.fault) return;
+          e.preventDefault();
+          if (simState.goActive) {
+            triggerFault('E-STOP');
+            return;
+          }
+          manualDownTime = performance.now();
+          manualWasActive = simState.manualActive;
+          simState.lastDone = false;
+          simState.manualActive = true;
+          if (!manualWasActive) {
+            simState.elapsedRunSec = 0;
+            simState.continuousRunSec = 0;
+          }
+          syncSimUI();
+        });
+
+        // MANUAL was let go: stop the pump.
+        function releaseManual() {
+          if (!manualDownTime) return;
+          const heldMs = performance.now() - manualDownTime;
+          manualDownTime = 0;
+          if (simState.fault) return;
+          if (heldMs > 260) {
+            simState.manualActive = false;
+            simState.continuousRunSec = 0;
+          } else {
+            simState.manualActive = !manualWasActive;
+            if (!simState.manualActive) simState.continuousRunSec = 0;
+          }
+          syncSimUI();
+        }
+        window.addEventListener('pointerup', releaseManual);
+        window.addEventListener('pointercancel', releaseManual);
+
+        simSelectBtn.addEventListener('click', handleSelectPress);
+        simGoBtn.addEventListener('click', handleGoPress);
+        simFaultBtn.addEventListener('click', toggleFault);
+
+        document.getElementById('simResetCupBtn').addEventListener('click', () => {
+          simState.dispensedMl = 0;
+          simState.reservoirMl = MAX_RESERVOIR_ML;
+          simState.elapsedRunSec = 0;
+          simState.continuousRunSec = 0;
+          simState.lastDone = false;
+          if (simState.fault) {
+            simState.fault = false;
+            simState.faultName = '';
+            simState.faultBannerSec = 0;
+          }
+          updateScaleLCD(0);
+          updateWaterLevels();
+          syncSimUI();
+        });
+
+        simToggle.addEventListener('change', (e) => {
+          simState.enabled = e.target.checked;
+          if (!simState.enabled) {
+            simState.manualActive = false;
+            simState.goActive = false;
+            simState.goRemainingSec = 0;
+            simState.continuousRunSec = 0;
+            simState.fault = false;
+            simState.faultName = '';
+            simState.faultBannerSec = 0;
+            simState.lastDone = false;
+          }
+          syncSimUI();
+        });
+
+        // Raises and lowers the water in both cups.
+        function updateWaterLevels() {
+          const resFrac = Math.max(0, Math.min(1, simState.reservoirMl / MAX_RESERVOIR_ML));
+          if (resFrac < 0.01) {
+            reservoirWater.visible = false;
+          } else {
+            reservoirWater.visible = true;
+            const h = 56 * resFrac;
+            reservoirWater.scale.y = h;
+            reservoirWater.position.y = 2.5 + h / 2;
+          }
+
+          const colFrac = Math.max(0, Math.min(1, simState.dispensedMl / MAX_CUP_ML));
+          if (colFrac < 0.002) {
+            collectionWater.visible = false;
+          } else {
+            collectionWater.visible = true;
+            const h = Math.max(0.8, 54 * colFrac);
+            collectionWater.scale.y = h;
+            collectionWater.position.y = 2.2 + h / 2;
+          }
+        }
+
+        syncSimUI();
+        updateWaterLevels();
+
+        /* ================================================================
+         8. INTERACTION: RAYCASTING, HOVER TOOLTIP & COMPONENT INSPECTOR
+         ================================================================ */
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+        const tooltipEl = document.getElementById('tooltip');
+        const ttNameEl = document.getElementById('ttName');
+        const ttRoleEl = document.getElementById('ttRole');
+        const inspectorEl = document.getElementById('inspector');
+        const inspTitleEl = document.getElementById('inspTitle');
+        const inspRoleEl = document.getElementById('inspRole');
+        const inspSpecsEl = document.getElementById('inspSpecs');
+        const inspNetsEl = document.getElementById('inspNets');
+
+        let hoveredCompId = null;
+        let selectedCompId = null;
+
+        // Makes one part glow.
+        function setComponentHighlight(compId, intensity) {
+          if (!compId) return;
+          const comp = components.get(compId);
+          if (!comp) return;
+          comp.meshes.forEach((m) => {
+            const mats = Array.isArray(m.material) ? m.material : [m.material];
+            mats.forEach((mat) => {
+              if (mat && mat.emissive && mat.map !== i2cLcdTexture && mat.map !== lcdTexture) {
+                mat.emissive.setHex(intensity > 0 ? 0x0284c7 : 0x000000);
+                mat.emissiveIntensity = intensity;
+              }
+            });
+          });
+        }
+
+        // Dims everything that is not on the chosen net.
+        function refreshHighlights() {
+          components.forEach((c) => setComponentHighlight(c.id, 0));
+          if (selectedCompId) setComponentHighlight(selectedCompId, 0.25);
+          if (hoveredCompId) setComponentHighlight(hoveredCompId, 0.35);
+        }
+
+        // Shows the details and nets of the clicked part.
+        function openInspector(compId) {
+          const comp = components.get(compId);
+          if (!comp) return;
+          selectedCompId = compId;
+          refreshHighlights();
+
+          inspTitleEl.textContent = comp.name;
+          inspRoleEl.textContent = comp.role;
+
+          inspSpecsEl.innerHTML = '';
+          comp.specs.forEach((s) => {
+            const li = document.createElement('li');
+            li.textContent = s;
+            inspSpecsEl.appendChild(li);
+          });
+
+          inspNetsEl.innerHTML = '';
+          if (comp.nets.length === 0) {
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td colspan="2" style="color: var(--text-muted);">No electrical nets connected (mechanical / fluid component).</td>';
+            inspNetsEl.appendChild(tr);
+          } else {
+            comp.nets.forEach((n) => {
+              const tr = document.createElement('tr');
+              const isNet = !!NET_DEFS[n.net];
+              if (isNet) {
+                tr.className = 'clickable';
+                tr.addEventListener('click', () => setActiveNet(n.net));
+              }
+              const td1 = document.createElement('td');
+              td1.style.fontFamily = 'var(--font-mono)';
+              td1.style.fontWeight = '700';
+              td1.textContent = n.net;
+              const td2 = document.createElement('td');
+              td2.textContent = n.desc;
+              tr.appendChild(td1);
+              tr.appendChild(td2);
+              inspNetsEl.appendChild(tr);
+            });
+          }
+
+          inspectorEl.classList.add('open');
+        }
+
+        // Hides the part details.
+        function closeInspector() {
+          inspectorEl.classList.remove('open');
+          selectedCompId = null;
+          refreshHighlights();
+        }
+        document.getElementById('closeInspectorBtn').addEventListener('click', closeInspector);
+
+        // Finds the part under the pointer.
+        function pickComponent(clientX, clientY) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(interactiveMeshes, false);
+          for (let i = 0; i < hits.length; i++) {
+            const cid = hits[i].object.userData.componentId;
+            const comp = components.get(cid);
+            if (comp && comp.group.visible) return comp;
+          }
+          return null;
+        }
+
+        let downX = 0;
+        let downY = 0;
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+          downX = e.clientX;
+          downY = e.clientY;
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          const comp = pickComponent(e.clientX, e.clientY);
+          if (comp) {
+            if (hoveredCompId !== comp.id) {
+              hoveredCompId = comp.id;
+              refreshHighlights();
+            }
+            ttNameEl.textContent = comp.name;
+            ttRoleEl.textContent = comp.role;
+            tooltipEl.style.display = 'block';
+            const tx = Math.min(window.innerWidth - 255, e.clientX + 14);
+            const ty = Math.min(window.innerHeight - 90, e.clientY + 14);
+            tooltipEl.style.left = `${tx}px`;
+            tooltipEl.style.top = `${ty}px`;
+          } else {
+            if (hoveredCompId !== null) {
+              hoveredCompId = null;
+              refreshHighlights();
+            }
+            tooltipEl.style.display = 'none';
+          }
+        });
+
+        renderer.domElement.addEventListener('pointerleave', () => {
+          hoveredCompId = null;
+          refreshHighlights();
+          tooltipEl.style.display = 'none';
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+          const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+          if (moved > 6) return;
+          const comp = pickComponent(e.clientX, e.clientY);
+          if (comp) {
+            if (simState.enabled) {
+              if (comp.id === 'btnManual' && !simState.fault) {
+                if (simState.goActive) {
+                  triggerFault('E-STOP');
+                } else {
+                  simState.lastDone = false;
+                  simState.manualActive = !simState.manualActive;
+                  if (simState.manualActive) {
+                    simState.elapsedRunSec = 0;
+                    simState.continuousRunSec = 0;
+                  } else {
+                    simState.continuousRunSec = 0;
+                  }
+                  syncSimUI();
+                }
+              } else if (comp.id === 'btnSelect') {
+                handleSelectPress();
+              } else if (comp.id === 'btnGo') {
+                handleGoPress();
+              }
+            }
+            openInspector(comp.id);
+            if (e.pointerType === 'touch') {
+              ttNameEl.textContent = comp.name;
+              ttRoleEl.textContent = comp.role;
+              tooltipEl.style.display = 'block';
+              tooltipEl.style.left = '12px';
+              tooltipEl.style.top = '66px';
+              setTimeout(() => {
+                tooltipEl.style.display = 'none';
+              }, 2400);
+            }
+          }
+        });
+
+        /* ================================================================
+         9. UI CONTROLS: EXPLODE, RESET VIEW, RESPONSIVE DRAWER
+         ================================================================ */
+        const explodeSlider = document.getElementById('explodeSlider');
+        const explodeValEl = document.getElementById('explodeVal');
+        explodeSlider.addEventListener('input', (e) => {
+          const pct = parseFloat(e.target.value);
+          targetExplode = pct / 100;
+          explodeValEl.textContent = `${Math.round(pct)}%`;
+        });
+
+        document.getElementById('resetViewBtn').addEventListener('click', () => {
+          camera.position.copy(DEFAULT_CAM_POS);
+          controls.target.copy(DEFAULT_TARGET);
+          controls.update();
+        });
+
+        const controlsDrawer = document.getElementById('controls');
+        const toggleDrawerBtn = document.getElementById('toggleDrawerBtn');
+        if (window.innerWidth <= 720) {
+          controlsDrawer.classList.add('collapsed');
+        }
+        toggleDrawerBtn.addEventListener('click', () => {
+          controlsDrawer.classList.toggle('collapsed');
+        });
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* ================================================================
+         10. ANIMATION LOOP
+         ================================================================ */
+        let lastTime = performance.now();
+        let lastLcdUpdate = 0;
+
+        // Runs once per frame: simulate, move, draw.
+        function animate(now) {
+          requestAnimationFrame(animate);
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          if (Math.abs(currentExplode - targetExplode) > 0.0004) {
+            currentExplode += (targetExplode - currentExplode) * Math.min(1, dt * 10);
+            if (Math.abs(currentExplode - targetExplode) <= 0.0004) currentExplode = targetExplode;
+            applyExplode(currentExplode);
+          }
+
+          Object.values(buttonPlungers).forEach((bp) => {
+            const targetY = bp.pressed ? bp.restY - 1.15 : bp.restY;
+            bp.mesh.position.y += (targetY - bp.mesh.position.y) * Math.min(1, dt * 22);
+          });
+
+          /* 2 s LCD fault banner timer returning to preset screen */
+          if (simState.fault && simState.faultBannerSec > 0) {
+            simState.faultBannerSec -= dt;
+            if (simState.faultBannerSec <= 0) {
+              simState.faultBannerSec = 0;
+              refreshI2CLCD();
+            }
+          }
+
+          /* Pump & fluid simulation */
+          const running = isPumpRunning();
+          if (running) {
+            if (pumpRotor) pumpRotor.rotation.y -= dt * 4.8;
+            simState.flowPhase = (simState.flowPhase + dt * 0.24) % 1;
+            simState.elapsedRunSec += dt;
+            simState.continuousRunSec += dt;
+
+            const deltaMl = FLOW_RATE * dt;
+            const drawnMl = Math.min(simState.reservoirMl, deltaMl);
+            simState.reservoirMl = Math.max(0, simState.reservoirMl - drawnMl);
+            simState.dispensedMl += drawnMl;
+
+            if (simState.continuousRunSec >= MAX_RUNTIME_SEC) {
+              triggerFault('MAX RUNTIME');
+            } else if (simState.goActive) {
+              simState.goRemainingSec -= dt;
+              if (simState.goRemainingSec <= 0) {
+                simState.goRemainingSec = 0;
+                simState.goActive = false;
+                simState.continuousRunSec = 0;
+                simState.lastDone = true;
+                syncSimUI();
+              }
+            }
+
+            updateWaterLevels();
+            scaleReadout.textContent = `${simState.dispensedMl.toFixed(2)} g`;
+            timerReadout.textContent = simState.goActive
+              ? `${simState.goRemainingSec.toFixed(1)} s`
+              : `${simState.elapsedRunSec.toFixed(1)} s`;
+
+            if (now - lastLcdUpdate > 80) {
+              updateScaleLCD(simState.dispensedMl);
+              lastLcdUpdate = now;
+            }
+          }
+
+          if (currentSiliconeCurve) {
+            particleGroup.visible = true;
+            for (let i = 0; i < LIQUID_PARTICLE_COUNT; i++) {
+              const u = (i / LIQUID_PARTICLE_COUNT + simState.flowPhase) % 1;
+              const pt = currentSiliconeCurve.getPointAt(u);
+              liquidParticles[i].position.copy(pt);
+              liquidParticles[i].scale.setScalar(running ? 1.0 : 0.72);
+            }
+            particleMat.emissiveIntensity = running ? 0.65 : 0.15;
+          }
+
+          if (running && dispenseStream) {
+            const waterTopY = collectionWater.visible
+              ? collectionWater.position.y + collectionWater.scale.y * 0.5
+              : 2.2;
+            const tipY = 57;
+            const h = Math.max(1, tipY - waterTopY);
+            dispenseStream.visible = true;
+            dispenseStream.scale.y = h;
+            dispenseStream.position.set(-8, waterTopY + h / 2, -4);
+          } else if (dispenseStream) {
+            dispenseStream.visible = false;
+          }
+
+          if (buzzerAlarmRing) {
+            if (simState.fault) {
+              const pulse = (now * 0.004) % 1;
+              buzzerAlarmRing.scale.setScalar(1 + pulse * 1.4);
+              buzzerAlarmRing.material.opacity = (1 - pulse) * 0.9;
+            } else {
+              buzzerAlarmRing.material.opacity = 0;
+            }
+          }
+
+          controls.update();
+          renderer.render(scene, camera);
+        }
+
+        updateVisibilityAndHighlight();
+        requestAnimationFrame(animate);
+      })();
+    </script>
+  </body>
+</html>

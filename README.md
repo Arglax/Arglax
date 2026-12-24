@@ -101,6 +101,27 @@
   </tr>
 </table>
 
+### Circuits and prototypes
+
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://arglax.github.io/Arglax/circuits/"><img src="./showcase/line-follower-wide.webp" alt="Line Follower poster" width="100%" /></a>
+      <br /><b><a href="https://arglax.github.io/Arglax/circuits/">Line Follower</a></b><br />A robot that follows black tape with two sensors and one op-amp chip. No microcontroller, no code.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://arglax.github.io/Arglax/circuits/liquid-dispenser.html"><img src="./showcase/liquid-dispenser-wide.webp" alt="Liquid Dispenser poster" width="100%" /></a>
+      <br /><b><a href="https://arglax.github.io/Arglax/circuits/liquid-dispenser.html">Liquid Dispenser</a></b><br />An Arduino pump that measures out 2 to 20 mL, designed in 3D and wired up as a prototype.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://arglax.github.io/Arglax/circuits/#buzzer"><img src="./showcase/buzzer-wide.webp" alt="Buzzer Circuit poster" width="100%" /></a>
+      <br /><b><a href="https://arglax.github.io/Arglax/circuits/#buzzer">Buzzer Circuit</a></b><br />A three-player quiz buzzer with its own 3D-printed case and an 8-page user manual.
+    </td>
+  </tr>
+</table>
+
 <p align="center"><a href="https://arglax.github.io/Arglax/portfolio.html"><b>Open the full portfolio</b></a></p>
 
 <!-- showcase:end -->

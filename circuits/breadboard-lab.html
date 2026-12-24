@@ -1,0 +1,2916 @@
+<!doctype html>
+<!--
+  Line Follower: Breadboard Lab
+  Wire the circuit on a virtual breadboard. The page solves the circuit you made and drives the robot with it.
+
+  Made by Arglax. https://github.com/Arglax
+  Copyright (c) 2026 Arglax
+
+  In this file:
+    - Board geometry and parts
+    - Example wirings
+    - Netlist: which holes are joined
+    - Circuit solver
+    - Tracks and the robot
+    - Wiring checks
+    - Drawing, dragging, saving
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Line Follower: Breadboard Lab</title>
+    <meta name="author" content="Arglax" />
+    <meta
+      name="description"
+      content="Wire the circuit on a virtual breadboard. The page solves the circuit you made and drives the robot with it."
+    />
+    <style>
+      :root {
+        --bg: #f4f5f7;
+        --panel: #ffffff;
+        --line: #d9dde3;
+        --text: #16202c;
+        --muted: #5b6776;
+        --accent: #0b6bcb;
+        --ok: #15803d;
+        --warn: #b45309;
+        --bad: #b91c1c;
+        --floor: #e9e4d8;
+        --tape: #151515;
+        --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f141b;
+          --panel: #171e27;
+          --line: #2a3441;
+          --text: #e6ebf2;
+          --muted: #93a0b1;
+          --accent: #5aa9f5;
+          --ok: #4ade80;
+          --warn: #fbbf24;
+          --bad: #f87171;
+          --floor: #d8d2c4;
+          --tape: #101010;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.45 system-ui,
+          'Segoe UI',
+          sans-serif;
+      }
+      header {
+        padding: 12px 18px 4px;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0 0 2px;
+      }
+      header p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 980px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 290px minmax(0, 1fr);
+        gap: 14px;
+        padding: 10px 18px 24px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .card + .card {
+        margin-top: 12px;
+      }
+      h2 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 0 0 8px;
+      }
+      button {
+        font: inherit;
+        padding: 6px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--text);
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+      button.on {
+        outline: 2px solid var(--accent);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      .tools {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        align-items: center;
+      }
+      select,
+      input[type='number'] {
+        padding: 4px 6px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+      }
+      .sw {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid var(--line);
+        padding: 0;
+      }
+      .sw.on {
+        outline: 2px solid var(--accent);
+      }
+      .boardwrap {
+        overflow-x: auto;
+        border-radius: 8px;
+      }
+      canvas#board {
+        display: block;
+        cursor: crosshair;
+      }
+      canvas#view {
+        width: 100%;
+        height: 360px;
+        display: block;
+        border-radius: 8px;
+        background: var(--floor);
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12.5px;
+        min-height: 19px;
+        margin-top: 6px;
+      }
+      .probe {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        min-height: 19px;
+        margin-top: 4px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      ul.notes {
+        margin: 0;
+        padding-left: 18px;
+      }
+      ul.notes li {
+        margin: 3px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 4px 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 12px;
+      }
+      td.n {
+        font-family: var(--mono);
+      }
+      tr.pick {
+        cursor: pointer;
+      }
+      tr.sel td {
+        background: var(--bg);
+        font-weight: 600;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        gap: 12px;
+        margin-top: 12px;
+      }
+      @media (max-width: 1150px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+      }
+      .two .card + .card {
+        margin-top: 0;
+      }
+      .f {
+        display: grid;
+        grid-template-columns: 1fr 92px;
+        gap: 6px;
+        align-items: center;
+        margin: 5px 0;
+        font-size: 13px;
+      }
+      .f input,
+      .f select {
+        width: 100%;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .chip {
+        font-family: var(--mono);
+        font-size: 12px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+      }
+      .fine {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .verdict {
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 6px;
+      }
+      details summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #tray h3 {
+        font-size: 11px;
+        color: var(--muted);
+        margin: 9px 0 4px;
+        font-weight: 600;
+      }
+      .chipbtn {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        padding: 4px 8px;
+        margin: 0 5px 5px 0;
+        font-size: 12.5px;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+      .chipbtn.done {
+        opacity: 0.55;
+      }
+      .ico {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        border: 1px solid #0003;
+        flex: none;
+      }
+      #dragTag {
+        position: fixed;
+        pointer-events: none;
+        z-index: 50;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 12px;
+        display: none;
+      }
+      canvas#board {
+        touch-action: none;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr) !important;
+        }
+        main > *,
+        .two > * {
+          min-width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="./" style="display: inline-block; padding: 14px 18px 0; color: inherit; font-weight: 600"
+      >Back to all circuits</a
+    >
+    <div id="dragTag"></div>
+    <header>
+      <h1>Signals and Systems Line Follower — Breadboard Lab</h1>
+      <p>
+        Wire the circuit on the breadboard, then power it and watch the robot drive. The page solves the real
+        circuit from your wiring, so a flipped transistor, a missing jumper or a backward diode behaves the
+        way it would on the bench. Figures come from typical parts, so confirm on your own board.
+      </p>
+    </header>
+    <main>
+      <aside>
+        <div class="card">
+          <h2>Parts tray</h2>
+          <div class="fine">Drag a part onto the board. Or click it, then click the board.</div>
+          <div id="tray"></div>
+          <div class="row" style="margin-top: 4px" id="colors"></div>
+          <div class="row" style="margin-top: 10px">
+            <button id="selTool">Select / move</button><button id="undo">Undo</button
+            ><button id="del">Delete</button><button id="clear">Clear board</button>
+          </div>
+          <div class="fine" style="margin-top: 8px">
+            Drag a part to move it, drag a leg to re-route it, drag it off the board or right-click it to
+            delete. R turns a selected transistor or diode around.
+          </div>
+        </div>
+        <div class="card">
+          <h2>Selected part</h2>
+          <div id="props" class="fine">Click a part on the board.</div>
+        </div>
+        <div class="card">
+          <h2>Board and examples</h2>
+          <div class="f">
+            <label for="example">Load example</label
+            ><select id="example"></select>
+          </div>
+          <div class="f">
+            <label for="size">Board size</label
+            ><select id="size">
+              <option value="30">Half (30 columns)</option>
+              <option value="63">Full (63 columns)</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top: 6px">
+            <button id="copyLink">Copy link to this wiring</button>
+          </div>
+          <details style="margin-top: 10px">
+            <summary>Robot settings</summary>
+            <div id="settings"></div>
+          </details>
+        </div>
+      </aside>
+      <section>
+        <div class="card">
+          <div class="boardwrap"><canvas id="board"></canvas></div>
+          <div class="hint" id="hint"></div>
+          <div class="probe" id="probe"></div>
+        </div>
+        <div class="card">
+          <div id="verdict" class="verdict">…</div>
+          <ul id="notes" class="notes"></ul>
+        </div>
+        <div class="two">
+          <div class="card">
+            <div class="row" style="margin-bottom: 8px">
+              <button id="power" class="primary">Power ON</button>
+              <button id="nudgeL">◀ Nudge left</button>
+              <button id="nudgeR">Nudge right ▶</button>
+              <button id="reset">Reset robot</button>
+              <select id="track" aria-label="Track"></select>
+              <select id="rate" aria-label="Speed">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+              </select>
+              <label class="row" style="gap: 4px"><input type="checkbox" id="follow" /> Follow</label>
+            </div>
+            <canvas id="view"></canvas>
+            <div class="chips" id="chips"></div>
+          </div>
+          <div>
+            <div class="card">
+              <h2>Live readings</h2>
+              <table id="live"></table>
+            </div>
+            <div class="card">
+              <h2>Track tests</h2>
+              <div class="row" style="margin-bottom: 6px">
+                <button id="runTests">Test this wiring on every track</button>
+              </div>
+              <table id="results"></table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      'use strict';
+      /* ================================================================ board geometry */
+      const ROWS = ['T+', 'T-', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'B+', 'B-'];
+      const ROWY = [0, 1, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 16, 17];
+      const P = 20,
+        MX = 44,
+        MY = 66;
+      let NCOL = 30;
+      const hx = (c) => MX + (c - 1) * P,
+        hy = (r) => MY + ROWY[r] * P;
+      const nodeOf = (c, r) =>
+        r === 0 ? 'TP' : r === 1 ? 'TN' : r <= 6 ? 't' + c : r <= 11 ? 'b' + c : r === 12 ? 'BP' : 'BN';
+      const holeName = (c, r) =>
+        r < 2 || r > 11
+          ? `${r < 2 ? 'top' : 'bottom'} (${ROWS[r][1] === '+' ? '+' : '−'}) rail, column ${c}`
+          : ROWS[r] + c;
+      function H(s) {
+        const m = /^([TB][+-]|[A-J])(\d+)$/.exec(s);
+        return { c: +m[2], r: ROWS.indexOf(m[1]) };
+      }
+
+      /* ================================================================ parts */
+      const TRANSISTORS = {
+        n2222: { name: '2N2222A / PN2222A', bf: 100, icmax: 0.6, pmax: 0.625, order: 'EBC' },
+        p2n2222: { name: 'P2N2222A', bf: 100, icmax: 0.6, pmax: 0.625, order: 'CBE' },
+        e13003: { name: 'E13003', bf: 15, icmax: 1.5, pmax: 1.2, order: 'BCE' },
+        bc547: { name: 'BC547', bf: 200, icmax: 0.1, pmax: 0.5, order: 'CBE' },
+        s8050: { name: 'S8050', bf: 120, icmax: 0.5, pmax: 0.625, order: 'EBC' },
+        tip31: { name: 'TIP31 / TIP41', bf: 25, icmax: 3, pmax: 2, order: 'BCE' },
+      };
+      const LEADS = {
+        'BAT+': ['Batt +', '#dc2626'],
+        'BAT-': ['Batt −', '#111827'],
+        SL_VCC: ['SensL VCC', '#16a34a'],
+        SL_GND: ['SensL GND', '#2563eb'],
+        SL_OUT: ['SensL OUT', '#ca8a04'],
+        SR_VCC: ['SensR VCC', '#16a34a'],
+        SR_GND: ['SensR GND', '#2563eb'],
+        SR_OUT: ['SensR OUT', '#ea580c'],
+        'ML+': ['MotL +', '#dc2626'],
+        'ML-': ['MotL −', '#111827'],
+        'MR+': ['MotR +', '#dc2626'],
+        'MR-': ['MotR −', '#111827'],
+      };
+      const LEAD_FULL = {
+        'BAT+': 'Battery (+)',
+        'BAT-': 'Battery (−)',
+        SL_VCC: 'Left sensor VCC',
+        SL_GND: 'Left sensor GND',
+        SL_OUT: 'Left sensor OUT',
+        SR_VCC: 'Right sensor VCC',
+        SR_GND: 'Right sensor GND',
+        SR_OUT: 'Right sensor OUT',
+        'ML+': 'Left motor (+)',
+        'ML-': 'Left motor (−)',
+        'MR+': 'Right motor (+)',
+        'MR-': 'Right motor (−)',
+      };
+      const WIRE_COLORS = ['#dc2626', '#111827', '#16a34a', '#2563eb', '#ca8a04', '#a855f7', '#f8fafc'];
+      const PREFIX = { res: 'R', diode: 'D', cap: 'C', npn: 'Q', pot: 'VR', ic: 'U' };
+      let parts = [],
+        armed = null,
+        drag = null,
+        ghost = null,
+        pending = null,
+        sel = null,
+        hover = null,
+        wireColor = WIRE_COLORS[0],
+        history = [];
+      let robot = {
+        vs: 6,
+        rint: 1,
+        rpm: 200,
+        loss: 15,
+        istall: 1,
+        inl: 0.15,
+        vstart: 1,
+        mismatch: 3,
+        tau: 0.14,
+        wheel: 65,
+        trackw: 160,
+        spacing: 56,
+        ahead: 38,
+        tape: 50.8,
+      };
+      const ROBOT_FIELDS = [
+        ['vs', 'Supply voltage (V)', 0.1],
+        ['rint', 'Supply internal resistance (Ω)', 0.1],
+        ['rpm', 'Wheel no-load rpm at 6 V', 1],
+        ['loss', 'Speed lost under load (%)', 1],
+        ['istall', 'Motor stall current at 6 V (A)', 0.05],
+        ['inl', 'Motor no-load current (A)', 0.01],
+        ['vstart', 'Motor start voltage (V)', 0.1],
+        ['mismatch', 'Right motor faster by (%)', 1],
+        ['wheel', 'Wheel diameter (mm)', 1],
+        ['trackw', 'Wheel-to-wheel distance (mm)', 1],
+        ['spacing', 'Sensor spacing (mm)', 1],
+        ['ahead', 'Sensors ahead of axle (mm)', 1],
+        ['tape', 'Tape width (mm)', 0.1],
+      ];
+
+      // The holes a part uses, in pin order.
+      function pinsOf(p) {
+        if (p.type === 'npn' || p.type === 'pot') return [0, 1, 2].map((i) => ({ c: p.c + i, r: p.r }));
+        if (p.type === 'ic') {
+          const a = [];
+          for (let i = 0; i < 7; i++) a[i] = { c: p.c + i, r: 7 };
+          for (let i = 0; i < 7; i++) a[13 - i] = { c: p.c + i, r: 6 };
+          return a;
+        }
+        if (p.type === 'lead') return [{ c: p.c, r: p.r }];
+        return p.pins;
+      }
+      // Checks that a part fits on the board and its holes are free.
+      function validPart(p, ignore) {
+        const pins = pinsOf(p);
+        if (pins.some((q) => q.c < 1 || q.c > NCOL || q.r < 0 || q.r > 13))
+          return 'That does not fit on the board.';
+        if ((p.type === 'npn' || p.type === 'pot') && (p.r < 2 || p.r > 11))
+          return 'Put this part on rows A–J, not on a power rail.';
+        if (pins.length === 2 && pins[0].c === pins[1].c && pins[0].r === pins[1].r)
+          return 'Pick two different holes.';
+        const used = new Set();
+        parts.forEach((o) => {
+          if (o !== ignore) pinsOf(o).forEach((q) => used.add(q.c + ',' + q.r));
+        });
+        if (pins.some((q) => used.has(q.c + ',' + q.r))) return 'A hole there is already taken.';
+        return '';
+      }
+      // Next free name, such as R5 or Q2.
+      function nextName(type) {
+        const pre = PREFIX[type];
+        if (!pre) return '';
+        let n = 1;
+        while (parts.some((p) => p.name === pre + n)) n++;
+        return pre + n;
+      }
+      // Remembers the board for Undo.
+      function snapshot() {
+        history.push(JSON.stringify(parts));
+        if (history.length > 80) history.shift();
+      }
+      // Puts a part on the board if it fits.
+      function placePart(p) {
+        delete p.bad;
+        const old = leadOld(p),
+          err = validPart(p, old);
+        if (err) {
+          setHint(err, true);
+          return null;
+        }
+        snapshot();
+        if (old) parts.splice(parts.indexOf(old), 1);
+        if (!p.name) p.name = nextName(p.type);
+        parts.push(p);
+        sel = p;
+        rebuild(true);
+        return p;
+      }
+      const leadOld = (p) =>
+        p.type === 'lead' ? parts.find((o) => o.type === 'lead' && o.kind === p.kind) : undefined;
+      const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+      const fmtR = (k) => (k < 1 ? Math.round(k * 1000) + ' Ω' : k + 'k');
+      const span2 = (h, n) => {
+        const c0 = cl(h.c - Math.floor(n / 2), 1, NCOL - n);
+        return [
+          { c: c0, r: h.r },
+          { c: c0 + n, r: h.r },
+        ];
+      };
+      const P_res = (k) => ({
+        label: fmtR(k) + ' resistor',
+        ico: '#d8b98a',
+        two: true,
+        make: (h, b) => ({ type: 'res', pins: b ? [h, b] : span2(h, 4), k }),
+      });
+      const P_diode = () => ({
+        label: 'Diode (1N4007 / FR107)',
+        ico: '#1f2937',
+        two: true,
+        make: (h, b) => ({ type: 'diode', pins: b ? [h, b] : span2(h, 3) }),
+      });
+      const P_cap = (uf) => ({
+        label: uf + ' µF capacitor',
+        ico: uf >= 10 ? '#1e3a8a' : '#c2853a',
+        two: true,
+        make: (h, b) => ({ type: 'cap', pins: b ? [h, b] : span2(h, 1), uf }),
+      });
+      const P_wire = () => ({
+        label: 'Jumper wire',
+        ico: null,
+        two: true,
+        make: (h, b) => ({ type: 'wire', pins: b ? [h, b] : span2(h, 3), color: wireColor }),
+      });
+      const P_npn = (m) => ({
+        label: TRANSISTORS[m].name,
+        ico: '#18181b',
+        make: (h) => ({
+          type: 'npn',
+          c: cl(h.c - 1, 1, NCOL - 2),
+          r: cl(h.r, 2, 11),
+          model: m,
+          order: TRANSISTORS[m].order,
+        }),
+      });
+      const P_pot = (k) => ({
+        label: k + 'k trimpot',
+        ico: '#1d4ed8',
+        make: (h) => ({ type: 'pot', c: cl(h.c - 1, 1, NCOL - 2), r: cl(h.r, 2, 11), k, pos: 0.5 }),
+      });
+      const P_ic = () => ({
+        label: 'LM324N',
+        ico: '#27272a',
+        make: (h) => ({ type: 'ic', c: cl(h.c - 3, 1, NCOL - 6), r: 7 }),
+      });
+      const P_lead = (kind) => ({
+        label: LEAD_FULL[kind],
+        ico: LEADS[kind][1],
+        lead: kind,
+        make: (h) => ({ type: 'lead', kind, c: h.c, r: h.r }),
+      });
+      const TRAY = [
+        [
+          'Rev C',
+          [
+            P_res(27),
+            P_res(10),
+            P_pot(10),
+            P_npn('n2222'),
+            P_npn('e13003'),
+            P_diode(),
+            P_cap(470),
+            P_cap(0.1),
+            P_ic(),
+          ],
+        ],
+        ['Rev A and Rev B', [P_res(100), P_res(0.12)]],
+        [
+          'Substitutes',
+          [
+            P_res(30),
+            P_res(20),
+            P_res(4.7),
+            P_res(1),
+            P_cap(1),
+            P_npn('p2n2222'),
+            P_npn('bc547'),
+            P_npn('s8050'),
+            P_npn('tip31'),
+          ],
+        ],
+        ['Wire', [P_wire()]],
+        ['Off-board leads', Object.keys(LEADS).map(P_lead)],
+      ];
+      const PRESETS = TRAY.flatMap((g) => g[1]);
+
+      /* ================================================================ examples */
+      function example(kind) {
+        const W = (a, b, color) => ({ type: 'wire', pins: [H(a), H(b)], color });
+        const R = (n, a, b, k) => ({ type: 'res', name: n, pins: [H(a), H(b)], k });
+        const L = (k, a) => Object.assign({ type: 'lead', kind: k }, H(a));
+        const red = '#dc2626',
+          blk = '#111827',
+          grn = '#16a34a',
+          blu = '#2563eb',
+          wht = '#f8fafc',
+          pur = '#a855f7';
+        const fixed = kind === 'fixed';
+        const a = [
+          Object.assign({ type: 'ic', name: 'U1' }, { c: 12, r: 7 }),
+          {
+            type: 'npn',
+            name: 'Q1',
+            c: 6,
+            r: 4,
+            model: kind === 'e13003' ? 'e13003' : 'n2222',
+            order: kind === 'e13003' ? 'ECB' : 'EBC',
+          },
+          {
+            type: 'npn',
+            name: 'Q2',
+            c: 22,
+            r: 4,
+            model: kind === 'e13003' ? 'e13003' : 'n2222',
+            order: kind === 'e13003' ? 'BCE' : 'CBE',
+          },
+          W('G12', kind === 'e13003' ? 'E8' : 'E7', grn),
+          W('G18', kind === 'e13003' ? 'E22' : 'E23', blu),
+          W(kind === 'e13003' ? 'A7' : 'A8', 'T+8', red),
+          W(kind === 'e13003' ? 'A23' : 'A22', kind === 'e13003' ? 'T+23' : 'T+22', red),
+          { type: 'diode', name: 'D1', pins: [H('T-6'), H('B6')] },
+          { type: 'diode', name: 'D2', pins: [H('T-24'), H('B24')] },
+          L('ML+', 'E6'),
+          L('ML-', 'T-5'),
+          L('MR+', 'E24'),
+          L('MR-', 'T-26'),
+          R('R1', 'B+14', 'H14', fixed ? 30 : 27),
+          R('R2', 'H16', 'B-16', 10),
+          W('G14', 'G16', wht),
+          R('R5', 'H9', 'H13', 10),
+          R('R6', 'H21', 'H17', 10),
+          R('R7', 'J12', 'J6', 10),
+          R('R8', 'J18', 'J24', 10),
+          L('SL_OUT', 'G9'),
+          L('SL_VCC', 'B+3'),
+          L('SL_GND', 'B-4'),
+          L('SR_OUT', 'G21'),
+          L('SR_VCC', 'T+3'),
+          L('SR_GND', 'T-4'),
+          W('J15', 'B+15', red),
+          W('A15', 'T-15', blk),
+          W('D12', 'D13', pur),
+          W('D18', 'D17', pur),
+          W('A14', 'T-14', blk),
+          W('A16', 'T-16', blk),
+          { type: 'cap', name: 'C1', pins: [H('B+22'), H('B-23')], uf: 470 },
+          { type: 'cap', name: 'C2', pins: [H('B+17'), H('B-17')], uf: 0.1 },
+          W('T+30', 'B+30', red),
+          W('T-28', 'B-28', blk),
+          L('BAT+', 'T+29'),
+          L('BAT-', 'T-29'),
+        ];
+        if (fixed) a.push(R('R9', 'I6', 'I13', 10), R('R10', 'I24', 'I17', 10));
+        else
+          a.push(
+            { type: 'pot', name: 'VR1', c: 4, r: 8, k: 10, pos: 0.4 },
+            { type: 'pot', name: 'VR2', c: 24, r: 8, k: 10, pos: 0.6 },
+            W('I5', 'I13', pur),
+            W('I25', 'I17', pur),
+          );
+        return a;
+      }
+      const EXAMPLES = {
+        n2222: 'Rev C, 2N2222A, trimpots',
+        fixed: 'Rev C, 2N2222A, fixed resistors, 30k divider',
+        e13003: 'Rev C, E13003, trimpots',
+        empty: 'Empty board',
+      };
+
+      /* ================================================================ circuit: netlist */
+      function buildNet() {
+        const uf = new Map();
+        const find = (x) => {
+          if (!uf.has(x)) uf.set(x, x);
+          let r = x;
+          while (uf.get(r) !== r) r = uf.get(r);
+          uf.set(x, r);
+          return r;
+        };
+        parts.forEach((p) => {
+          if (p.type === 'wire') {
+            const a = find(nodeOf(p.pins[0].c, p.pins[0].r)),
+              b = find(nodeOf(p.pins[1].c, p.pins[1].r));
+            if (a !== b) uf.set(a, b);
+          }
+        });
+        const N = (q) => find(nodeOf(q.c, q.r));
+        const lead = {};
+        parts.forEach((p) => {
+          if (p.type === 'lead') lead[p.kind] = N(p);
+        });
+        const LN = (k) => (lead[k] !== undefined ? lead[k] : find('#' + k));
+        const net = {
+          find,
+          N,
+          lead,
+          els: [],
+          hasBattery: lead['BAT+'] !== undefined && lead['BAT-'] !== undefined,
+          conv: true,
+          warn: [],
+        };
+        const ground = net.hasBattery ? lead['BAT-'] : null;
+        const idx = new Map();
+        let n = 0;
+        const I = (root) => {
+          if (root === ground) return -1;
+          if (!idx.has(root)) idx.set(root, n++);
+          return idx.get(root);
+        };
+        parts.forEach((p) => {
+          const pn = pinsOf(p).map(N);
+          if (p.type === 'res') {
+            if (pn[0] === pn[1])
+              net.warn.push(`${p.name} has both legs in the same connected strip, so it does nothing.`);
+            net.els.push({ t: 'R', a: I(pn[0]), b: I(pn[1]), g: 1 / (Math.max(0.001, p.k) * 1000), part: p });
+          } else if (p.type === 'diode') {
+            if (pn[0] === pn[1])
+              net.warn.push(`${p.name} has both legs in the same connected strip, so it does nothing.`);
+            net.els.push({ t: 'D', a: I(pn[0]), k: I(pn[1]), v: 0, part: p });
+          } else if (p.type === 'pot') {
+            const r = Math.max(0.001, p.k) * 1000;
+            net.els.push(
+              { t: 'R', a: I(pn[0]), b: I(pn[1]), g: 1 / Math.max(1, r * p.pos), part: p },
+              { t: 'R', a: I(pn[1]), b: I(pn[2]), g: 1 / Math.max(1, r * (1 - p.pos)), part: p },
+            );
+          } else if (p.type === 'npn') {
+            const o = p.order,
+              m = TRANSISTORS[p.model];
+            if (new Set(pn).size < 3) net.warn.push(`${p.name} has two legs in the same connected strip.`);
+            net.els.push({
+              t: 'Q',
+              c: I(pn[o.indexOf('C')]),
+              b: I(pn[o.indexOf('B')]),
+              e: I(pn[o.indexOf('E')]),
+              bf: m.bf,
+              vbe: 0,
+              vbc: 0,
+              part: p,
+              ic: 0,
+              pw: 0,
+            });
+          } else if (p.type === 'ic') {
+            const q = pn.map(I);
+            [
+              [2, 1, 0],
+              [4, 5, 6],
+              [9, 8, 7],
+              [11, 12, 13],
+            ].forEach(([ip, im, io], k) =>
+              net.els.push({
+                t: 'OA',
+                p: q[ip],
+                n: q[im],
+                o: q[io],
+                vc: q[3],
+                vg: q[10],
+                state: 'lin',
+                part: p,
+                k,
+              }),
+            );
+          }
+        });
+        if (net.hasBattery) net.els.push({ t: 'B', a: I(lead['BAT+']), b: -1 });
+        ['L', 'R'].forEach((s) => {
+          net.els.push({
+            t: 'M',
+            a: I(LN(`M${s}+`)),
+            b: I(LN(`M${s}-`)),
+            side: s,
+            wired: lead[`M${s}+`] !== undefined && lead[`M${s}-`] !== undefined,
+          });
+          net.els.push({
+            t: 'S',
+            vcc: I(LN(`S${s}_VCC`)),
+            gnd: I(LN(`S${s}_GND`)),
+            out: I(LN(`S${s}_OUT`)),
+            side: s,
+            powered: false,
+          });
+        });
+        net.n = n;
+        net.idx = idx;
+        net.ground = ground;
+        net.V = new Float64Array(n);
+        net.volt = (c, r) => {
+          const root = N({ c, r });
+          if (root === ground) return 0;
+          return idx.has(root) ? net.V[idx.get(root)] : null;
+        };
+        return net;
+      }
+
+      /* ================================================================ circuit: solver */
+      const VT = 0.02585,
+        QIS = 1e-14,
+        QBR = 2,
+        DNVT = 0.0465,
+        DIS = 1e-9;
+      const QCRIT = VT * Math.log(VT / (1.414 * QIS)),
+        DCRIT = DNVT * Math.log(DNVT / (1.414 * DIS));
+      // Limits how far a diode voltage may jump per step, which keeps the solver stable.
+      function pnjlim(vn, vo, vt, vc) {
+        if (vn > vc && Math.abs(vn - vo) > 2 * vt) {
+          if (vo > 0) {
+            const a = 1 + (vn - vo) / vt;
+            return a > 0 ? vo + vt * Math.log(a) : vc;
+          }
+          return vt * Math.log(vn / vt);
+        }
+        return vn;
+      }
+      // Solves a set of linear equations by Gaussian elimination.
+      function gauss(A, b, n) {
+        for (let i = 0; i < n; i++) {
+          let p = i,
+            best = Math.abs(A[i * n + i]);
+          for (let r = i + 1; r < n; r++) {
+            const v = Math.abs(A[r * n + i]);
+            if (v > best) {
+              best = v;
+              p = r;
+            }
+          }
+          if (best < 1e-18) {
+            A[i * n + i] += 1e-12;
+          } else if (p !== i) {
+            for (let c = i; c < n; c++) {
+              const t = A[i * n + c];
+              A[i * n + c] = A[p * n + c];
+              A[p * n + c] = t;
+            }
+            const t = b[i];
+            b[i] = b[p];
+            b[p] = t;
+          }
+          const d = A[i * n + i];
+          for (let r = i + 1; r < n; r++) {
+            const f = A[r * n + i] / d;
+            if (f === 0) continue;
+            for (let c = i; c < n; c++) A[r * n + c] -= f * A[i * n + c];
+            b[r] -= f * b[i];
+          }
+        }
+        for (let i = n - 1; i >= 0; i--) {
+          let s = b[i];
+          for (let c = i + 1; c < n; c++) s -= A[i * n + c] * b[c];
+          b[i] = s / A[i * n + i];
+        }
+        return b;
+      }
+      const OA_GAIN = 2e4,
+        OA_GO = 1 / 20,
+        OA_SRC = 0.03;
+      // Finds the voltage of every net, repeating until diodes, transistors and op-amps settle.
+      function solve(net, env) {
+        const n = net.n,
+          V = net.V,
+          els = net.els,
+          rb = robot;
+        const out = {
+          on: false,
+          vbat: 0,
+          ibat: 0,
+          short: false,
+          M: { L: { v: 0, i: 0 }, R: { v: 0, i: 0 } },
+          S: { L: { v: 0, powered: false }, R: { v: 0, powered: false } },
+        };
+        if (!env.on || !net.hasBattery || n === 0) {
+          V.fill(0);
+          els.forEach((e) => {
+            if (e.t === 'Q') {
+              e.vbe = 0;
+              e.vbc = 0;
+              e.ic = 0;
+              e.pw = 0;
+            }
+            if (e.t === 'D') e.v = 0;
+            if (e.t === 'OA') e.state = 'lin';
+            if (e.t === 'S') e.powered = false;
+          });
+          return out;
+        }
+        const rm = 6 / Math.max(0.05, rb.istall),
+          rint = Math.max(0.02, rb.rint);
+        const G = new Float64Array(n * n),
+          I = new Float64Array(n);
+        const vv = (i) => (i < 0 ? 0 : V[i]);
+        const add = (r, c, g) => {
+          if (r >= 0 && c >= 0) G[r * n + c] += g;
+        };
+        const addG = (a, b, g) => {
+          add(a, a, g);
+          add(b, b, g);
+          add(a, b, -g);
+          add(b, a, -g);
+        };
+        const inj = (a, i) => {
+          if (a >= 0) I[a] += i;
+        };
+        let done = false,
+          stable = false;
+        for (let outer = 0; outer < 16 && !stable; outer++) {
+          done = false;
+          for (let it = 0; it < 90 && !done; it++) {
+            G.fill(0);
+            I.fill(0);
+            for (let i = 0; i < n; i++) G[i * n + i] = 1e-9;
+            for (const e of els) {
+              if (e.t === 'R') addG(e.a, e.b, e.g);
+              else if (e.t === 'B') {
+                addG(e.a, e.b, 1 / rint);
+                inj(e.a, rb.vs / rint);
+              } else if (e.t === 'M') {
+                const E = env['E' + e.side] || 0;
+                addG(e.a, e.b, 1 / rm);
+                inj(e.a, E / rm);
+                inj(e.b, -E / rm);
+              } else if (e.t === 'S') {
+                addG(e.vcc, e.gnd, 1 / 300);
+                addG(e.out, e.vcc, 1 / 10000);
+                if (e.powered && !env['tape' + e.side]) addG(e.out, e.gnd, 1 / 50);
+              } else if (e.t === 'D') {
+                const ex = Math.exp(Math.min(e.v / DNVT, 45)),
+                  id = DIS * (ex - 1),
+                  gd = (DIS / DNVT) * ex + 1e-12,
+                  ieq = id - gd * e.v;
+                addG(e.a, e.k, gd);
+                inj(e.a, -ieq);
+                inj(e.k, ieq);
+              } else if (e.t === 'Q') {
+                const ef = Math.exp(Math.min(e.vbe / VT, 45)),
+                  ec = Math.exp(Math.min(e.vbc / VT, 45));
+                const ift = QIS * (ef - ec),
+                  ibe = (QIS / e.bf) * (ef - 1),
+                  ibc = (QIS / QBR) * (ec - 1);
+                const gbe = (QIS / e.bf / VT) * ef + 1e-12,
+                  gbc = (QIS / QBR / VT) * ec + 1e-12,
+                  gmf = (QIS / VT) * ef,
+                  gmr = (QIS / VT) * ec;
+                const ic = ift - ibc,
+                  ib = ibe + ibc;
+                const row = (nd, gA, gB, i0) => {
+                  if (nd < 0) return;
+                  add(nd, e.b, gA + gB);
+                  add(nd, e.e, -gA);
+                  add(nd, e.c, -gB);
+                  I[nd] -= i0 - gA * e.vbe - gB * e.vbc;
+                };
+                row(e.c, gmf, -gmr - gbc, ic);
+                row(e.b, gbe, gbc, ib);
+                row(e.e, -gmf - gbe, gmr, -(ic + ib));
+              } else if (e.t === 'OA') {
+                e.hi = Math.max(0.02, vv(e.vc) - 1.5);
+                e.lo = vv(e.vg) + 0.02;
+                if (e.state === 'lin') {
+                  add(e.o, e.o, OA_GO);
+                  add(e.o, e.p, -OA_GAIN * OA_GO);
+                  add(e.o, e.n, OA_GAIN * OA_GO);
+                } else if (e.state === 'hi') {
+                  add(e.o, e.o, OA_GO);
+                  inj(e.o, e.hi * OA_GO);
+                } else if (e.state === 'lo') {
+                  add(e.o, e.o, OA_GO);
+                  inj(e.o, e.lo * OA_GO);
+                } else if (e.state === 'src') inj(e.o, OA_SRC);
+              }
+            }
+            gauss(G, I, n);
+            let maxd = 0,
+              moved = false;
+            for (let i = 0; i < n; i++) {
+              let d = I[i] - V[i];
+              if (d > 3) d = 3;
+              else if (d < -3) d = -3;
+              if (Math.abs(d) > maxd) maxd = Math.abs(d);
+              V[i] += d;
+            }
+            for (const e of els) {
+              if (e.t === 'D') {
+                const vn = vv(e.a) - vv(e.k),
+                  l = pnjlim(vn, e.v, DNVT, DCRIT);
+                if (Math.abs(l - vn) > 1e-4) moved = true;
+                e.v = l;
+              } else if (e.t === 'Q') {
+                const a = vv(e.b) - vv(e.e),
+                  b = vv(e.b) - vv(e.c),
+                  la = pnjlim(a, e.vbe, VT, QCRIT),
+                  lb = pnjlim(b, e.vbc, VT, QCRIT);
+                if (Math.abs(la - a) > 1e-4 || Math.abs(lb - b) > 1e-4) moved = true;
+                e.vbe = la;
+                e.vbc = lb;
+              }
+            }
+            done = maxd < 2e-4 && !moved;
+          }
+          if (net.trace)
+            net.trace.push(
+              els
+                .filter((e) => e.t === 'OA')
+                .map(
+                  (e) =>
+                    e.state + ':' + vv(e.o).toFixed(3) + '/' + (OA_GAIN * (vv(e.p) - vv(e.n))).toFixed(2),
+                )
+                .slice(0, 2)
+                .join(' ') + (done ? ' ok' : ' NOT'),
+            );
+          stable = true;
+          for (const e of els) {
+            if (e.t === 'S') {
+              const pw = vv(e.vcc) - vv(e.gnd) > 3;
+              if (pw !== e.powered) {
+                e.powered = pw;
+                stable = false;
+              }
+            } else if (e.t === 'OA') {
+              const pow = vv(e.vc) - vv(e.vg) > 3;
+              let ns;
+              if (!pow) ns = 'off';
+              else {
+                const vt = OA_GAIN * (vv(e.p) - vv(e.n)),
+                  tv = Math.max(e.lo, Math.min(e.hi, vt));
+                const st = e.state;
+                const kind =
+                  st === 'hi'
+                    ? vt >= e.hi
+                      ? 'hi'
+                      : 'lin'
+                    : st === 'lo'
+                      ? vt <= e.lo
+                        ? 'lo'
+                        : 'lin'
+                      : st === 'lin'
+                        ? vt > e.hi
+                          ? 'hi'
+                          : vt < e.lo
+                            ? 'lo'
+                            : 'lin'
+                        : 'lin';
+                if (st === 'src') ns = vv(e.o) < tv - 0.01 ? 'src' : 'lin';
+                else if (st === kind && kind !== 'lo')
+                  ns = ((kind === 'lin' ? vt : e.hi) - vv(e.o)) * OA_GO > OA_SRC * 1.02 ? 'src' : kind;
+                else ns = kind;
+              }
+              e.pow = pow;
+              if (ns !== e.state) {
+                e.state = ns;
+                stable = false;
+              }
+            }
+          }
+        }
+        done = done && stable;
+        net.conv = done;
+        out.on = true;
+        for (const e of els) {
+          if (e.t === 'B') {
+            out.vbat = vv(e.a);
+            out.ibat = (rb.vs - out.vbat) / rint;
+          } else if (e.t === 'M') {
+            const v = vv(e.a) - vv(e.b);
+            out.M[e.side] = { v, i: (v - (env['E' + e.side] || 0)) / rm, wired: e.wired };
+          } else if (e.t === 'S') out.S[e.side] = { v: vv(e.out) - vv(e.gnd), powered: e.powered };
+          else if (e.t === 'Q') {
+            const ef = Math.exp(Math.min(e.vbe / VT, 45)),
+              ec = Math.exp(Math.min(e.vbc / VT, 45));
+            const ic = QIS * (ef - ec) - (QIS / QBR) * (ec - 1),
+              ib = (QIS / e.bf) * (ef - 1) + (QIS / QBR) * (ec - 1);
+            e.ic = ic;
+            e.ib = ib;
+            e.pw = Math.abs((vv(e.c) - vv(e.e)) * ic) + Math.abs(e.vbe * ib);
+          }
+        }
+        out.short = out.ibat > 2.5 || out.vbat < rb.vs * 0.4;
+        return out;
+      }
+
+      /* ================================================================ tracks */
+      const A = (deg, r) => [((Math.abs(deg) * Math.PI) / 180) * r, Math.sign(deg) / r];
+      const TRACK_DEFS = {
+        straight: { name: 'Straight', open: true, segs: [[3000, 0]] },
+        oval: { name: 'Oval (300 mm bends)', segs: [[800, 0], A(180, 300), [800, 0], A(180, 300)] },
+        sbend: {
+          name: 'S-bends',
+          segs: [
+            [null, 0],
+            A(90, 150),
+            [150, 0],
+            A(-60, 180),
+            A(120, 180),
+            A(-60, 180),
+            [150, 0],
+            A(90, 150),
+            [400, 0],
+            A(90, 150),
+            [null, 0],
+            A(90, 150),
+          ],
+        },
+        square: {
+          name: 'Rounded square (90 mm corners)',
+          segs: [[500, 0], A(90, 90), [500, 0], A(90, 90), [500, 0], A(90, 90), [500, 0], A(90, 90)],
+        },
+        circuit: {
+          name: 'Circuit (one 35 mm corner)',
+          segs: [
+            [null, 0],
+            A(90, 110),
+            [null, 0],
+            A(90, 35),
+            [200, 0],
+            A(-45, 200),
+            A(45, 200),
+            [100, 0],
+            A(45, 200),
+            A(-45, 200),
+            [120, 0],
+            A(60, 320),
+            A(120, 170),
+          ],
+        },
+      };
+      // Turns straight and curved pieces into a list of points.
+      function buildTrack(key) {
+        const def = TRACK_DEFS[key],
+          segs = def.segs.map((s) => s.slice()),
+          free = [];
+        let h = 0,
+          x = 0,
+          y = 0;
+        const adv = (len, k) => {
+          if (k === 0) {
+            x += len * Math.cos(h);
+            y += len * Math.sin(h);
+          } else {
+            const a = len * k;
+            x += (Math.sin(h + a) - Math.sin(h)) / k;
+            y -= (Math.cos(h + a) - Math.cos(h)) / k;
+            h += a;
+          }
+        };
+        segs.forEach((s, i) => {
+          if (s[0] === null) free.push([i, Math.cos(h), Math.sin(h)]);
+          else adv(s[0], s[1]);
+        });
+        if (free.length === 2) {
+          const [[i1, ax, ay], [i2, bx, by]] = free,
+            det = ax * by - ay * bx;
+          segs[i1][0] = (-x * by + bx * y) / det;
+          segs[i2][0] = (-ax * y + x * ay) / det;
+        }
+        const ds = 3,
+          px = [],
+          py = [],
+          hd = [];
+        h = 0;
+        x = 0;
+        y = 0;
+        let carry = 0;
+        segs.forEach(([len, k]) => {
+          let s = carry;
+          for (; s < len; s += ds) {
+            if (k === 0) {
+              px.push(x + s * Math.cos(h));
+              py.push(y + s * Math.sin(h));
+              hd.push(h);
+            } else {
+              const a = s * k;
+              px.push(x + (Math.sin(h + a) - Math.sin(h)) / k);
+              py.push(y - (Math.cos(h + a) - Math.cos(h)) / k);
+              hd.push(h + a);
+            }
+          }
+          carry = s - len;
+          adv(len, k);
+        });
+        const t = { key, name: def.name, open: !!def.open, ds, n: px.length, px, py, hd };
+        t.minX = Math.min(...px);
+        t.maxX = Math.max(...px);
+        t.minY = Math.min(...py);
+        t.maxY = Math.max(...py);
+        return t;
+      }
+      const TRACKS = {};
+      Object.keys(TRACK_DEFS).forEach((k) => {
+        TRACKS[k] = buildTrack(k);
+      });
+
+      /* ================================================================ robot */
+      class Sim {
+        constructor(net, track, off) {
+          this.net = net;
+          this.tr = track;
+          this.c = robot;
+          const c = robot,
+            i = 25,
+            h = track.hd[i];
+          off = off || 0;
+          this.th = h;
+          this.x = track.px[i] - c.ahead * Math.cos(h) - off * Math.sin(h);
+          this.y = track.py[i] - c.ahead * Math.sin(h) + off * Math.cos(h);
+          this.idx = i;
+          this.vL = 0;
+          this.vR = 0;
+          this.t = 0;
+          this.dist = 0;
+          this.laps = 0;
+          this.lost = false;
+          this.power = false;
+          this.e = off;
+          this.herr = 0;
+          this.tapeL = false;
+          this.tapeR = false;
+          this.o = solve(net, { on: false });
+          this.st = {
+            maxE: 0,
+            n: 0,
+            rev: 0,
+            lastHit: 0,
+            hEma: 0,
+            sumHP2: 0,
+            stillFor: 0,
+            stalledAt: -1,
+            lostAt: -1,
+            peakP: 0,
+            peakI: 0,
+            back: 0,
+            short: 0,
+          };
+        }
+        near(x, y, win) {
+          const t = this.tr;
+          let best = 1e18,
+            bk = this.idx;
+          for (let j = -win; j <= win; j++) {
+            let k = this.idx + j;
+            if (t.open) {
+              if (k < 0 || k >= t.n) continue;
+            } else k = ((k % t.n) + t.n) % t.n;
+            const dx = x - t.px[k],
+              dy = y - t.py[k],
+              d = dx * dx + dy * dy;
+            if (d < best) {
+              best = d;
+              bk = k;
+            }
+          }
+          return [bk, best];
+        }
+        step(dt) {
+          const c = this.c,
+            t = this.tr,
+            half = c.tape / 2,
+            ch = Math.cos(this.th),
+            sh = Math.sin(this.th);
+          const bx = this.x + c.ahead * ch,
+            by = this.y + c.ahead * sh,
+            o2 = c.spacing / 2;
+          const lt = this.near(bx - o2 * sh, by + o2 * ch, 80)[1] < half * half,
+            rt = this.near(bx + o2 * sh, by - o2 * ch, 80)[1] < half * half;
+          if (this.power)
+            [
+              [lt, this.tapeL, 1],
+              [rt, this.tapeR, -1],
+            ].forEach(([now, was, sd]) => {
+              if (now && !was) {
+                if (this.st.lastHit && this.st.lastHit !== sd) this.st.rev++;
+                this.st.lastHit = sd;
+              }
+            });
+          this.tapeL = lt;
+          this.tapeR = rt;
+          const rm = 6 / Math.max(0.05, c.istall),
+            v0 = Math.min(c.inl * rm, 4.8),
+            top = (c.rpm / 60) * Math.PI * c.wheel * (1 - c.loss / 100),
+            kR = 1 + c.mismatch / 100;
+          const o = (this.o = solve(this.net, {
+            on: this.power,
+            tapeL: lt,
+            tapeR: rt,
+            EL: (this.vL / top) * (6 - v0),
+            ER: (this.vR / (top * kR)) * (6 - v0),
+          }));
+          const upd = (v, vm, k) => {
+            const a = Math.abs(vm);
+            let target = (Math.sign(vm) * top * k * Math.max(0, a - v0)) / (6 - v0);
+            if (Math.abs(v) < 4 && a < Math.max(c.vstart, v0)) target = 0;
+            return v + (target - v) * Math.min(1, dt / c.tau);
+          };
+          this.vL = upd(this.vL, o.M.L.v, 1);
+          this.vR = upd(this.vR, o.M.R.v, kR);
+          if (this.power && !this.lost) {
+            const v = (this.vL + this.vR) / 2,
+              s = this.st;
+            this.th += ((this.vR - this.vL) / c.trackw) * dt;
+            this.x += v * Math.cos(this.th) * dt;
+            this.y += v * Math.sin(this.th) * dt;
+            this.dist += v * dt;
+            this.t += dt;
+            if (Math.abs(this.vL) < 4 && Math.abs(this.vR) < 4) {
+              s.stillFor += dt;
+              if (s.stillFor > 2 && s.stalledAt < 0) s.stalledAt = this.t;
+            } else {
+              s.stillFor = 0;
+              s.stalledAt = -1;
+            }
+            if (this.vL < -8 || this.vR < -8) s.back += dt;
+            if (o.short) s.short += dt;
+            this.net.els.forEach((e) => {
+              if (e.t === 'Q') {
+                if (e.pw > s.peakP) s.peakP = e.pw;
+                if (Math.abs(e.ic) > s.peakI) s.peakI = Math.abs(e.ic);
+                e.sumP = (e.sumP || 0) + e.pw * dt;
+              }
+            });
+          }
+          const nbx = this.x + c.ahead * Math.cos(this.th),
+            nby = this.y + c.ahead * Math.sin(this.th),
+            prev = this.idx;
+          let [k] = this.near(nbx, nby, 60);
+          if (!t.open && prev > t.n * 0.75 && k < t.n * 0.25) this.laps++;
+          if (!t.open && prev < t.n * 0.25 && k > t.n * 0.75) this.laps--;
+          this.idx = k;
+          if (t.open && k > t.n - 60) {
+            this.x -= (t.n - 120) * t.ds;
+            this.idx -= t.n - 120;
+            k = this.idx;
+            this.laps++;
+          }
+          const h = t.hd[k];
+          this.e = t.open ? nby - t.py[0] : -(nbx - t.px[k]) * Math.sin(h) + (nby - t.py[k]) * Math.cos(h);
+          let he = this.th - h;
+          he = Math.atan2(Math.sin(he), Math.cos(he));
+          this.herr = he;
+          if (this.power && !this.lost) {
+            const s = this.st;
+            s.maxE = Math.max(s.maxE, Math.abs(this.e));
+            s.n++;
+            s.hEma += (he - s.hEma) * Math.min(1, dt / 0.6);
+            s.sumHP2 += (he - s.hEma) * (he - s.hEma);
+            if (Math.abs(this.e) > 140 || Math.abs(he) > 2.5) {
+              this.lost = true;
+              s.lostAt = this.t;
+            }
+          }
+        }
+        nudge(mm) {
+          this.x -= mm * Math.sin(this.th);
+          this.y += mm * Math.cos(this.th);
+        }
+      }
+      const DT = 1 / 120;
+      // Drives one track without drawing it and reports how it went.
+      function runTest(key, secs) {
+        const s = new Sim(buildNet(), TRACKS[key], 10);
+        s.power = true;
+        for (let i = 0; i < secs / DT && !s.lost; i++) s.step(DT);
+        const st = s.st,
+          T = Math.max(1e-6, s.t);
+        const r = {
+          key,
+          lost: s.lost,
+          lostAt: st.lostAt,
+          dist: s.dist,
+          laps: s.laps,
+          avgSpeed: s.dist / T,
+          maxE: st.maxE,
+          swing: (Math.sqrt(st.sumHP2 / Math.max(1, st.n)) * 180) / Math.PI,
+          revPerM: s.dist > 50 ? st.rev / (s.dist / 1000) : 0,
+          peakP: st.peakP,
+          peakI: st.peakI,
+          back: st.back / T,
+          short: st.short / T,
+          stalled: !s.lost && (Math.abs(s.dist) < 60 || st.stalledAt >= 0),
+        };
+        r.cls =
+          r.short > 0.2
+            ? 'short'
+            : r.back > 0.3
+              ? 'reverse'
+              : r.lost
+                ? 'lost'
+                : r.stalled
+                  ? Math.abs(r.dist) < 60
+                    ? 'nomove'
+                    : 'stall'
+                  : r.swing > 12
+                    ? 'heavy'
+                    : r.swing > 4 || (r.revPerM > 8 && r.swing > 2.5)
+                      ? 'wobble'
+                      : 'clean';
+        return r;
+      }
+      const CLS = {
+        clean: ['Runs clean', 'ok'],
+        wobble: ['Runs, with some wobble', 'warn'],
+        heavy: ['Runs, but zigzags hard', 'warn'],
+        lost: ['Loses the line', 'bad'],
+        nomove: ['Does not move', 'bad'],
+        stall: ['Starts, then stops', 'bad'],
+        reverse: ['A wheel runs backward', 'bad'],
+        short: ['Supply is shorted', 'bad'],
+      };
+
+      /* ================================================================ wiring diagnostics (robot held still) */
+      function diagnose() {
+        const notes = [],
+          net = buildNet(),
+          c = robot;
+        const has = (k) => net.lead[k] !== undefined;
+        const missing = Object.keys(LEADS).filter((k) => !has(k));
+        if (!parts.length)
+          return {
+            notes: [['warn', 'The board is empty. Load an example or start placing parts.']],
+            headline: ['Nothing wired yet', 'warn'],
+          };
+        if (missing.length)
+          notes.push([
+            missing.some((k) => k.startsWith('BAT')) ? 'bad' : 'warn',
+            'Not connected yet: ' + missing.map((k) => LEAD_FULL[k]).join(', ') + '.',
+          ]);
+        net.warn.forEach((w) => notes.push(['warn', w]));
+        if (!net.hasBattery) return { notes, headline: ['No battery connected', 'bad'] };
+        const run = (tl, tr) => {
+          const o = solve(net, { on: true, tapeL: tl, tapeR: tr, EL: 0, ER: 0 });
+          return {
+            o,
+            q: net.els
+              .filter((e) => e.t === 'Q')
+              .map((e) => ({ name: e.part.name, pw: e.pw, ic: e.ic, part: e.part })),
+            oa: net.els.filter((e) => e.t === 'OA').map((e) => e.pow),
+          };
+        };
+        const ff = run(false, false),
+          tf = run(true, false),
+          ft = run(false, true);
+        const need = Math.max(c.vstart, Math.min((c.inl * 6) / Math.max(0.05, c.istall), 4.8));
+        if (ff.o.short) {
+          notes.push([
+            'bad',
+            `The supply is shorted: it is delivering ${ff.o.ibat.toFixed(1)} A and has sagged to ${ff.o.vbat.toFixed(1)} V. Look for a wire or backward diode joining (+) to (−).`,
+          ]);
+          return { notes, headline: ['Supply is shorted', 'bad'] };
+        }
+        if (ff.o.vbat < c.vs * 0.75)
+          notes.push([
+            'bad',
+            `The supply sags to ${ff.o.vbat.toFixed(1)} V while delivering ${ff.o.ibat.toFixed(1)} A. Something is drawing heavy current: check for a backward diode or a transistor leg in the wrong hole.`,
+          ]);
+        if (parts.some((p) => p.type === 'ic') && !ff.oa.some((x) => x))
+          notes.push(['bad', 'The LM324N has no power. Pin 4 needs (+) and pin 11 needs (−).']);
+        ['L', 'R'].forEach((s) => {
+          const nm = s === 'L' ? 'Left' : 'Right';
+          if (has(`S${s}_VCC`) && has(`S${s}_GND`) && !ff.o.S[s].powered)
+            notes.push(['bad', `${nm} sensor has no power across VCC and GND.`]);
+        });
+        let bad = notes.some((x) => x[0] === 'bad');
+        [
+          ['L', 'Left', tf],
+          ['R', 'Right', ft],
+        ].forEach(([s, nm, own]) => {
+          if (!has(`M${s}+`) || !has(`M${s}-`)) return;
+          const v = ff.o.M[s].v,
+            other = s === 'L' ? ft : tf;
+          if (v < -need) {
+            notes.push([
+              'bad',
+              `${nm} motor gets ${v.toFixed(2)} V, so that wheel runs backward. Swap its two leads.`,
+            ]);
+            bad = true;
+          } else if (v < need) {
+            notes.push([
+              'bad',
+              `${nm} motor gets only ${v.toFixed(2)} V with both sensors on the floor. It needs about ${need.toFixed(1)} V to start. Hover over the holes with the power on to follow the voltage from the op-amp output to the transistor.`,
+            ]);
+            bad = true;
+          } else {
+            const vo = own.o.M[s].v,
+              vx = other.o.M[s].v;
+            if (vo >= need && vx >= need) {
+              notes.push([
+                'bad',
+                `${nm} motor keeps running (${vo.toFixed(2)} V) whichever sensor is on the tape, so the robot cannot steer.`,
+              ]);
+              bad = true;
+            } else if (vo >= need && vx < need)
+              notes.push([
+                'warn',
+                `${nm} motor is stopped by the ${s === 'L' ? 'right' : 'left'} sensor, not its own. With sensors straddling the tape that steers away from the line.`,
+              ]);
+            else
+              notes.push([
+                'ok',
+                `${nm} motor: ${v.toFixed(2)} V on the floor, ${vo.toFixed(2)} V when the ${nm.toLowerCase()} sensor is on the tape.`,
+              ]);
+          }
+        });
+        ff.q.forEach((q) => {
+          const m = TRANSISTORS[q.part.model];
+          if (q.pw > m.pmax)
+            notes.push([
+              'warn',
+              `${q.name} dissipates ${q.pw.toFixed(2)} W with the wheel held still, above its ${m.pmax} W rating. Do not stall the motors.`,
+            ]);
+          if (Math.abs(q.ic) > m.icmax)
+            notes.push([
+              'warn',
+              `${q.name} carries ${Math.abs(q.ic).toFixed(2)} A at start-up, above its ${m.icmax} A rating.`,
+            ]);
+        });
+        if (c.spacing <= c.tape) {
+          notes.push([
+            'bad',
+            'The sensors are closer together than the tape is wide, so both sit on the tape.',
+          ]);
+          bad = true;
+        }
+        if (!net.conv)
+          notes.push(['warn', 'The circuit did not settle to a steady state; readings may flicker.']);
+        return {
+          notes,
+          headline: bad
+            ? ['Wiring problem found', 'bad']
+            : missing.length
+              ? ['Wiring incomplete', 'warn']
+              : ['Wiring checks out', 'ok'],
+        };
+      }
+
+      /* ================================================================ UI: palette, properties */
+      const $ = (id) => document.getElementById(id);
+      // Shows a line of help under the board.
+      function setHint(t, bad) {
+        const h = $('hint');
+        h.textContent = t;
+        h.className = 'hint' + (bad ? ' bad' : '');
+      }
+      // Fills the parts tray, menus and settings.
+      function buildUI() {
+        $('tray').innerHTML = TRAY.map(
+          ([title, list]) =>
+            `<h3>${title}</h3>` +
+            list
+              .map(
+                (pr) =>
+                  `<button class="chipbtn" data-i="${PRESETS.indexOf(pr)}"><span class="ico" style="background:${pr.ico || wireColor}"></span>${pr.label}</button>`,
+              )
+              .join(''),
+        ).join('');
+        $('tray')
+          .querySelectorAll('.chipbtn')
+          .forEach((b) =>
+            b.addEventListener('pointerdown', (ev) => {
+              if (ev.button !== 0) return;
+              ev.preventDefault();
+              drag = {
+                kind: 'tray',
+                preset: PRESETS[+b.dataset.i],
+                sx: ev.clientX,
+                sy: ev.clientY,
+                moved: false,
+              };
+            }),
+          );
+        $('selTool').addEventListener('click', disarm);
+        $('colors').innerHTML =
+          '<span class="fine">Wire color</span>' +
+          WIRE_COLORS.map(
+            (c) =>
+              `<button class="sw" data-c="${c}" style="background:${c}" aria-label="wire color"></button>`,
+          ).join('');
+        $('colors')
+          .querySelectorAll('.sw')
+          .forEach((b) =>
+            b.addEventListener('click', () => {
+              wireColor = b.dataset.c;
+              if (sel && sel.type === 'wire') {
+                snapshot();
+                sel.color = wireColor;
+                save();
+              }
+              markUI();
+            }),
+          );
+        $('example').innerHTML =
+          '<option value="">Choose…</option>' +
+          Object.entries(EXAMPLES)
+            .map(([k, v]) => `<option value="${k}">${v}</option>`)
+            .join('');
+        $('example').addEventListener('change', () => {
+          const k = $('example').value;
+          if (!k) return;
+          snapshot();
+          NCOL = 30;
+          $('size').value = '30';
+          parts = k === 'empty' ? [] : example(k);
+          sel = null;
+          $('example').value = '';
+          rebuild();
+        });
+        $('size').addEventListener('change', () => {
+          const n = +$('size').value;
+          if (parts.some((p) => pinsOf(p).some((q) => q.c > n))) {
+            setHint('Parts sit beyond column 30. Move or delete them first.', true);
+            $('size').value = String(NCOL);
+            return;
+          }
+          NCOL = n;
+          rebuild();
+        });
+        $('track').innerHTML = Object.entries(TRACK_DEFS)
+          .map(([k, v]) => `<option value="${k}">${v.name}</option>`)
+          .join('');
+        $('settings').innerHTML = ROBOT_FIELDS.map(
+          ([k, n, st]) =>
+            `<div class="f"><label for="r_${k}">${n}</label><input type="number" id="r_${k}" step="${st}" value="${robot[k]}" /></div>`,
+        ).join('');
+        ROBOT_FIELDS.forEach(([k]) =>
+          $('r_' + k).addEventListener('input', () => {
+            const v = parseFloat($('r_' + k).value);
+            if (isFinite(v)) {
+              robot[k] =
+                k === 'mismatch'
+                  ? Math.max(-60, Math.min(60, v))
+                  : Math.max(k === 'rint' || k === 'loss' || k === 'ahead' ? 0 : 0.01, v);
+              rebuild();
+            }
+          }),
+        );
+      }
+      // Explains how to place the part that was picked up.
+      function armedHint() {
+        setHint(
+          armed.two
+            ? `${armed.label}: press on the first hole and drag to the second. Or click one hole, then the other.`
+            : `${armed.label}: click the board to drop it. The outline shows where it lands.`,
+        );
+      }
+      // Picks a part from the tray.
+      function arm(pr) {
+        armed = pr;
+        pending = null;
+        sel = null;
+        armedHint();
+        markUI();
+        showProps();
+      }
+      // Puts the part back.
+      function disarm() {
+        armed = null;
+        pending = null;
+        ghost = null;
+        setHint('Drag a part to move it, or drag one of its legs. Hover a hole to see what it connects to.');
+        markUI();
+      }
+      // Picks the next battery, sensor or motor lead that is not connected yet.
+      function nextLead() {
+        const k = Object.keys(LEADS).find((x) => !parts.some((p) => p.type === 'lead' && p.kind === x));
+        if (k) {
+          arm(PRESETS.find((pr) => pr.lead === k));
+          sel = null;
+          setHint(`Placed. Next: ${LEAD_FULL[k]}. Click its hole.`);
+        } else {
+          disarm();
+          setHint('All twelve leads are placed.');
+        }
+      }
+      // Marks the picked part and the ones already used.
+      function markUI() {
+        $('tray')
+          .querySelectorAll('.chipbtn')
+          .forEach((b) => {
+            const pr = PRESETS[+b.dataset.i];
+            b.classList.toggle('on', pr === armed);
+            b.classList.toggle(
+              'done',
+              !!pr.lead && parts.some((p) => p.type === 'lead' && p.kind === pr.lead),
+            );
+            if (!pr.ico) b.querySelector('.ico').style.background = wireColor;
+          });
+        $('selTool').classList.toggle('on', !armed);
+        $('colors')
+          .querySelectorAll('.sw')
+          .forEach((b) => b.classList.toggle('on', b.dataset.c === wireColor));
+      }
+      // Shows the settings of the selected part.
+      function showProps() {
+        const el = $('props'),
+          p = sel;
+        if (!p) {
+          el.className = 'fine';
+          el.textContent = 'Click a part on the board.';
+          return;
+        }
+        el.className = '';
+        const pins = pinsOf(p),
+          where =
+            pins.length <= 3
+              ? pins.map((q) => holeName(q.c, q.r)).join(' → ')
+              : `pin 1 at ${holeName(pins[0].c, pins[0].r)}`;
+        let h = `<div><strong>${p.name || LEAD_FULL[p.kind] || 'Wire'}</strong></div><div class="fine">${where}</div>`;
+        if (p.type === 'res')
+          h += `<div class="f"><label for="p_k">Value (kΩ)</label><input type="number" id="p_k" step="0.01" value="${p.k}" /></div>`;
+        if (p.type === 'cap')
+          h += `<div class="f"><label for="p_uf">Value (µF)</label><input type="number" id="p_uf" step="0.1" value="${p.uf}" /></div><div class="fine">Capacitors smooth the supply. They do not change the steady voltages shown here.</div>`;
+        if (p.type === 'pot')
+          h += `<div class="f"><label for="p_k">Total (kΩ)</label><input type="number" id="p_k" step="0.1" value="${p.k}" /></div><div class="f"><label for="p_pos">Left leg to wiper (%)</label><input type="number" id="p_pos" step="5" min="0" max="100" value="${Math.round(p.pos * 100)}" /></div>`;
+        if (p.type === 'npn')
+          h += `<div class="f"><label for="p_model">Type</label><select id="p_model">${Object.entries(
+            TRANSISTORS,
+          )
+            .map(([k, v]) => `<option value="${k}"${k === p.model ? ' selected' : ''}>${v.name}</option>`)
+            .join('')}</select></div>
+    <div class="f"><label for="p_order">Legs, left to right</label><select id="p_order">${['EBC', 'CBE', 'BCE', 'ECB', 'BEC', 'CEB'].map((o) => `<option${o === p.order ? ' selected' : ''}>${o}</option>`).join('')}</select></div>
+    <div class="row"><button id="p_flip">Turn it around</button></div><div class="fine" style="margin-top:4px">E = emitter, B = base, C = collector.</div>`;
+        if (p.type === 'diode' || p.type === 'cap')
+          h += `<div class="row" style="margin-top:4px"><button id="p_swap">Reverse it</button></div>`;
+        if (p.type === 'ic')
+          h +=
+            '<div class="fine">Pins 1–7 run along row F, pins 14–8 along row E. Pin 4 is (+), pin 11 is (−).</div>';
+        el.innerHTML = h;
+        const on = (id, fn) => {
+          const x = $(id);
+          if (x)
+            x.addEventListener(x.tagName === 'BUTTON' ? 'click' : 'input', () => {
+              fn(x);
+              rebuild(true);
+            });
+        };
+        on('p_k', (x) => {
+          const v = parseFloat(x.value);
+          if (isFinite(v) && v > 0) p.k = v;
+        });
+        on('p_uf', (x) => {
+          const v = parseFloat(x.value);
+          if (isFinite(v) && v > 0) p.uf = v;
+        });
+        on('p_pos', (x) => {
+          const v = parseFloat(x.value);
+          if (isFinite(v)) p.pos = Math.max(0, Math.min(1, v / 100));
+        });
+        on('p_model', (x) => {
+          p.model = x.value;
+          p.order = TRANSISTORS[p.model].order;
+          showProps();
+        });
+        on('p_order', (x) => {
+          p.order = x.value;
+        });
+        on('p_flip', () => {
+          turnAround(p);
+          showProps();
+        });
+        on('p_swap', () => {
+          turnAround(p);
+          showProps();
+        });
+      }
+
+      /* ================================================================ board drawing */
+      const board = $('board'),
+        bctx = board.getContext('2d');
+      let net = null,
+        live = null,
+        trackKey = 'oval',
+        results = null,
+        trail = [];
+      // Reads a color from the page styles.
+      function css(n) {
+        return getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      }
+      // Draws the breadboard and everything on it.
+      function drawBoard() {
+        const W = MX * 2 + (NCOL - 1) * P,
+          Hh = MY * 2 + 17 * P,
+          d = window.devicePixelRatio || 1;
+        if (board.width !== W * d || board.height !== Hh * d) {
+          board.width = W * d;
+          board.height = Hh * d;
+          board.style.width = W + 'px';
+          board.style.height = Hh + 'px';
+        }
+        const g = bctx;
+        g.setTransform(d, 0, 0, d, 0, 0);
+        g.clearRect(0, 0, W, Hh);
+        g.fillStyle = '#f2efe6';
+        g.strokeStyle = '#c9c4b6';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.roundRect(MX - 24, MY - 16, (NCOL - 1) * P + 48, 17 * P + 32, 8);
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#e2ded2';
+        g.fillRect(MX - 24, hy(6) + P * 0.9, (NCOL - 1) * P + 48, P * 1.2);
+        [
+          [0, '#dc2626'],
+          [1, '#2563eb'],
+          [12, '#dc2626'],
+          [13, '#2563eb'],
+        ].forEach(([r, col]) => {
+          g.strokeStyle = col;
+          g.globalAlpha = 0.55;
+          g.lineWidth = 1.5;
+          const y = hy(r) + (r === 0 || r === 12 ? -8 : 8);
+          g.beginPath();
+          g.moveTo(MX - 8, y);
+          g.lineTo(hx(NCOL) + 8, y);
+          g.stroke();
+          g.globalAlpha = 1;
+          g.fillStyle = col;
+          g.font = 'bold 12px sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(ROWS[r][1] === '+' ? '+' : '−', MX - 16, hy(r));
+        });
+        g.fillStyle = '#6b6658';
+        g.font = '10px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        for (let r = 2; r <= 11; r++) g.fillText(ROWS[r], MX - 16, hy(r));
+        for (let c = 1; c <= NCOL; c++)
+          if (c === 1 || c % 5 === 0) {
+            g.fillText(String(c), hx(c), hy(2) - 11);
+            g.fillText(String(c), hx(c), hy(11) + 12);
+          }
+        const hroot = hover && net ? net.N(hover) : null;
+        for (let r = 0; r < 14; r++)
+          for (let c = 1; c <= NCOL; c++) {
+            const x = hx(c),
+              y = hy(r);
+            if (hroot !== null && net.N({ c, r }) === hroot) {
+              g.fillStyle = 'rgba(34,197,94,.45)';
+              g.beginPath();
+              g.arc(x, y, 7, 0, 7);
+              g.fill();
+            }
+            g.fillStyle = '#3d3a33';
+            g.fillRect(x - 2.5, y - 2.5, 5, 5);
+          }
+        const order = { ic: 0, wire: 1, res: 2, diode: 2, cap: 2, npn: 3, pot: 3, lead: 4 };
+        parts
+          .slice()
+          .sort((a, b) => order[a.type] - order[b.type])
+          .forEach((p) => drawPart(g, p, p === sel));
+        const ring = (q, col, fill) => {
+          g.beginPath();
+          g.arc(hx(q.c), hy(q.r), 6.5, 0, 7);
+          if (fill) {
+            g.fillStyle = fill;
+            g.fill();
+          }
+          g.strokeStyle = col;
+          g.lineWidth = 2.5;
+          g.stroke();
+        };
+        if (sel && sel.pins && !armed && parts.includes(sel))
+          sel.pins.forEach((q) => ring(q, '#0b6bcb', 'rgba(255,255,255,.85)'));
+        if (drag && (drag.kind === 'move' || drag.kind === 'end') && (drag.bad || drag.out))
+          pinsOf(drag.part).forEach((q) => {
+            if (q.c >= 1 && q.c <= NCOL) ring(q, '#dc2626');
+          });
+        if (ghost) {
+          g.globalAlpha = 0.6;
+          drawPart(g, ghost, false);
+          g.globalAlpha = 1;
+          pinsOf(ghost).forEach((q) => {
+            if (q.c >= 1 && q.c <= NCOL && q.r >= 0 && q.r <= 13) ring(q, ghost.bad ? '#dc2626' : '#16a34a');
+          });
+        }
+        if (pending && hover) {
+          g.strokeStyle = 'rgba(11,107,203,.7)';
+          g.lineWidth = 3;
+          g.setLineDash([5, 4]);
+          g.beginPath();
+          g.moveTo(hx(pending.c), hy(pending.r));
+          g.lineTo(hx(hover.c), hy(hover.r));
+          g.stroke();
+          g.setLineDash([]);
+        }
+        if (pending) {
+          g.strokeStyle = '#0b6bcb';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.arc(hx(pending.c), hy(pending.r), 7, 0, 7);
+          g.stroke();
+        }
+      }
+      // Staggers the lead tags so they do not overlap.
+      function leadLevels() {
+        const top = [],
+          bot = [];
+        parts.forEach((p) => {
+          if (p.type === 'lead') (p.r < 7 ? top : bot).push(p);
+        });
+        const m = new Map();
+        [top, bot].forEach((a) => a.sort((x, y) => x.c - y.c).forEach((p, i) => m.set(p, i % 3)));
+        return m;
+      }
+      // Draws one part.
+      function drawPart(g, p, selected) {
+        const pins = pinsOf(p),
+          xy = pins.map((q) => [hx(q.c), hy(q.r)]);
+        const halo = () => {
+          if (selected) {
+            g.shadowColor = '#0b6bcb';
+            g.shadowBlur = 10;
+          }
+        };
+        g.save();
+        g.lineCap = 'round';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        if (p.type === 'wire') {
+          halo();
+          g.strokeStyle = '#00000055';
+          g.lineWidth = 6.5;
+          g.beginPath();
+          g.moveTo(...xy[0]);
+          g.lineTo(...xy[1]);
+          g.stroke();
+          g.strokeStyle = p.color;
+          g.lineWidth = 4.5;
+          g.beginPath();
+          g.moveTo(...xy[0]);
+          g.lineTo(...xy[1]);
+          g.stroke();
+          g.shadowBlur = 0;
+          g.fillStyle = '#9ca3af';
+          xy.forEach(([x, y]) => {
+            g.beginPath();
+            g.arc(x, y, 3, 0, 7);
+            g.fill();
+          });
+        } else if (p.type === 'res' || p.type === 'diode' || p.type === 'cap') {
+          const [a, b] = xy,
+            dx = b[0] - a[0],
+            dy = b[1] - a[1],
+            len = Math.hypot(dx, dy) || 1,
+            ux = dx / len,
+            uy = dy / len,
+            mx = (a[0] + b[0]) / 2,
+            my = (a[1] + b[1]) / 2;
+          g.strokeStyle = '#9ca3af';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(...a);
+          g.lineTo(...b);
+          g.stroke();
+          halo();
+          g.translate(mx, my);
+          g.rotate(Math.atan2(dy, dx));
+          const bl = Math.min(len - 8, p.type === 'cap' ? 16 : 30);
+          if (p.type === 'res') {
+            g.fillStyle = '#d8b98a';
+            g.strokeStyle = '#7c5a2c';
+            g.lineWidth = 1;
+            g.beginPath();
+            g.roundRect(-bl / 2, -5, bl, 10, 4);
+            g.fill();
+            g.stroke();
+            g.shadowBlur = 0;
+            ['#7c4a1e', '#111', '#f97316'].forEach((col, i) => {
+              g.fillStyle = col;
+              g.fillRect(-bl / 2 + 5 + i * 5, -5, 2.5, 10);
+            });
+          } else if (p.type === 'diode') {
+            g.fillStyle = '#1f2937';
+            g.beginPath();
+            g.roundRect(-bl / 2, -5, bl, 10, 3);
+            g.fill();
+            g.shadowBlur = 0;
+            g.fillStyle = '#e5e7eb';
+            g.fillRect(bl / 2 - 7, -5, 4, 10);
+          } else {
+            g.fillStyle = p.uf >= 10 ? '#1e3a8a' : '#c2853a';
+            g.beginPath();
+            g.arc(0, 0, p.uf >= 10 ? 11 : 7, 0, 7);
+            g.fill();
+            g.shadowBlur = 0;
+            g.fillStyle = '#fff';
+            g.font = 'bold 10px sans-serif';
+            g.fillText('+', -Math.min(bl / 2, 6), 0);
+          }
+          g.setTransform(bctx.getTransform());
+          g.restore();
+          g.save();
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillStyle = '#111827';
+          g.font = '10px sans-serif';
+          const nm = p.name || '',
+            lab = p.type === 'res' ? `${nm} ${fmtR(p.k)}` : p.type === 'cap' ? `${nm} ${p.uf}µF` : nm;
+          const off = Math.abs(uy) > 0.7 ? [14 + lab.length * 2.4, 0] : [0, -12];
+          g.fillStyle = 'rgba(255,255,255,.8)';
+          const tw = g.measureText(lab).width;
+          g.fillRect(mx + off[0] - tw / 2 - 2, my + off[1] - 6, tw + 4, 12);
+          g.fillStyle = '#111827';
+          g.fillText(lab, mx + off[0], my + off[1]);
+          g.fillStyle = '#9ca3af';
+          xy.forEach(([x, y]) => {
+            g.beginPath();
+            g.arc(x, y, 3, 0, 7);
+            g.fill();
+          });
+        } else if (p.type === 'npn') {
+          const cx = xy[1][0],
+            cy = xy[1][1],
+            o = p.order;
+          halo();
+          g.fillStyle = '#18181b';
+          g.strokeStyle = '#38bdf8';
+          g.lineWidth = 1.5;
+          g.beginPath();
+          if (o === 'EBC') {
+            g.arc(cx, cy + 6, P * 1.45, Math.PI, 0);
+            g.closePath();
+          } else if (o === 'CBE') {
+            g.arc(cx, cy - 6, P * 1.45, 0, Math.PI);
+            g.closePath();
+          } else g.roundRect(cx - P * 1.45, cy - 9, P * 2.9, 18, 3);
+          g.fill();
+          g.stroke();
+          g.shadowBlur = 0;
+          if (o === 'EBC' || o === 'CBE') {
+            g.strokeStyle = '#f8fafc';
+            g.lineWidth = 2.5;
+            const fy = o === 'EBC' ? cy + 6 : cy - 6;
+            g.beginPath();
+            g.moveTo(cx - P * 1.45, fy);
+            g.lineTo(cx + P * 1.45, fy);
+            g.stroke();
+          }
+          g.font = 'bold 10px sans-serif';
+          xy.forEach(([x, y], i) => {
+            g.fillStyle = '#e2e8f0';
+            g.beginPath();
+            g.arc(x, y, 2.5, 0, 7);
+            g.fill();
+            g.fillStyle = '#fde047';
+            g.fillText(o[i], x, y + (o === 'EBC' ? -9 : o === 'CBE' ? 9 : -1));
+          });
+          g.fillStyle = '#111827';
+          g.font = '10px sans-serif';
+          const ly = cy + (o === 'CBE' ? 32 : -32);
+          const lab = `${p.name || ''} ${TRANSISTORS[p.model].name.split(' ')[0]}`;
+          const tw = g.measureText(lab).width;
+          g.fillStyle = 'rgba(255,255,255,.85)';
+          g.fillRect(cx - tw / 2 - 2, ly - 6, tw + 4, 12);
+          g.fillStyle = '#111827';
+          g.fillText(lab, cx, ly);
+        } else if (p.type === 'pot') {
+          const cx = xy[1][0],
+            cy = xy[1][1];
+          halo();
+          g.fillStyle = '#1d4ed8';
+          g.beginPath();
+          g.roundRect(cx - P * 1.4, cy - 11, P * 2.8, 22, 3);
+          g.fill();
+          g.shadowBlur = 0;
+          g.fillStyle = '#e2e8f0';
+          g.beginPath();
+          g.arc(cx, cy, 6, 0, 7);
+          g.fill();
+          g.strokeStyle = '#334155';
+          g.lineWidth = 2;
+          const a = (p.pos - 0.5) * Math.PI * 1.5 - Math.PI / 2;
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6);
+          g.stroke();
+          g.fillStyle = '#e2e8f0';
+          [0, 2].forEach((i) => {
+            g.beginPath();
+            g.arc(xy[i][0], xy[i][1], 2.5, 0, 7);
+            g.fill();
+          });
+          g.fillStyle = '#111827';
+          g.font = '10px sans-serif';
+          const lab = `${p.name || ''} ${p.k}k`,
+            tw = g.measureText(lab).width;
+          g.fillStyle = 'rgba(255,255,255,.85)';
+          g.fillRect(cx - tw / 2 - 2, cy - 25, tw + 4, 12);
+          g.fillStyle = '#111827';
+          g.fillText(lab, cx, cy - 19);
+        } else if (p.type === 'ic') {
+          const x0 = hx(p.c) - P / 2,
+            x1 = hx(p.c + 6) + P / 2,
+            y0 = hy(6) - 5,
+            y1 = hy(7) + 5;
+          halo();
+          g.fillStyle = '#27272a';
+          g.beginPath();
+          g.roundRect(x0, y0, x1 - x0, y1 - y0, 3);
+          g.fill();
+          g.shadowBlur = 0;
+          g.fillStyle = '#52525b';
+          g.beginPath();
+          g.arc(x0, (y0 + y1) / 2, 6, -Math.PI / 2, Math.PI / 2);
+          g.fill();
+          g.fillStyle = '#e4e4e7';
+          g.font = 'bold 12px sans-serif';
+          g.fillText('LM324N', (x0 + x1) / 2, (y0 + y1) / 2);
+          g.font = '9px sans-serif';
+          g.fillStyle = '#a1a1aa';
+          for (let i = 0; i < 7; i++) {
+            g.fillText(String(i + 1), hx(p.c + i), y1 - 8);
+            g.fillText(String(14 - i), hx(p.c + i), y0 + 8);
+          }
+          g.fillStyle = '#fde047';
+          g.beginPath();
+          g.arc(hx(p.c) - 3, y1 - 18, 2.5, 0, 7);
+          g.fill();
+        } else if (p.type === 'lead') {
+          const [x, y] = xy[0],
+            [txt, col] = LEADS[p.kind],
+            lv = leadLevels().get(p) || 0,
+            top = p.r < 7,
+            ly = top ? 12 + lv * 15 : MY * 2 + 17 * P - 12 - lv * 15;
+          g.strokeStyle = col;
+          g.globalAlpha = 0.75;
+          g.lineWidth = 2.5;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x, ly);
+          g.stroke();
+          g.globalAlpha = 1;
+          halo();
+          g.fillStyle = col;
+          g.beginPath();
+          g.arc(x, y, 5.5, 0, 7);
+          g.fill();
+          g.shadowBlur = 0;
+          g.strokeStyle = '#fff';
+          g.lineWidth = 1.5;
+          g.stroke();
+          g.font = 'bold 10.5px sans-serif';
+          const tw = g.measureText(txt).width + 10;
+          g.fillStyle = col;
+          g.beginPath();
+          g.roundRect(x - tw / 2, ly - 7, tw, 14, 4);
+          g.fill();
+          g.fillStyle = '#fff';
+          g.fillText(txt, x, ly);
+        }
+        g.restore();
+      }
+
+      /* ================================================================ board interaction */
+      function holeAt(ev) {
+        const r = board.getBoundingClientRect(),
+          x = ev.clientX - r.left,
+          y = ev.clientY - r.top;
+        const c = Math.round((x - MX) / P) + 1;
+        if (c < 1 || c > NCOL) return null;
+        let br = -1,
+          bd = 1e9;
+        ROWY.forEach((yy, i) => {
+          const d = Math.abs(MY + yy * P - y);
+          if (d < bd) {
+            bd = d;
+            br = i;
+          }
+        });
+        if (bd > P * 0.6 || Math.abs(hx(c) - x) > P * 0.6) return null;
+        return { c, r: br };
+      }
+      // The part, or leg of a part, under the pointer.
+      function partAt(ev) {
+        const r = board.getBoundingClientRect(),
+          x = ev.clientX - r.left,
+          y = ev.clientY - r.top;
+        let best = null,
+          bd = 12;
+        parts.forEach((p) => {
+          const xy = pinsOf(p).map((q) => [hx(q.c), hy(q.r)]);
+          let d;
+          if (p.type === 'ic') {
+            const x0 = hx(p.c) - P / 2,
+              x1 = hx(p.c + 6) + P / 2;
+            d = x >= x0 && x <= x1 && y >= hy(6) - 6 && y <= hy(7) + 6 ? 2 : 99;
+          } else if (xy.length === 1) d = Math.hypot(x - xy[0][0], y - xy[0][1]);
+          else {
+            const a = xy[0],
+              b = xy[xy.length - 1],
+              dx = b[0] - a[0],
+              dy = b[1] - a[1],
+              l2 = dx * dx + dy * dy || 1,
+              t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2));
+            d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
+            if (p.type !== 'wire') d -= 3;
+          }
+          if (d < bd) {
+            bd = d;
+            best = p;
+          }
+        });
+        return best;
+      }
+      const evXY = (ev) => {
+        const r = board.getBoundingClientRect();
+        return [ev.clientX - r.left, ev.clientY - r.top];
+      };
+      // The nearest hole, even if the pointer is a bit off.
+      function holeLoose(ev) {
+        const [x, y] = evXY(ev),
+          c = cl(Math.round((x - MX) / P) + 1, 1, NCOL);
+        let br = 0,
+          bd = 1e9;
+        ROWY.forEach((yy, i) => {
+          const d = Math.abs(MY + yy * P - y);
+          if (d < bd) {
+            bd = d;
+            br = i;
+          }
+        });
+        return { c, r: br };
+      }
+      // True while the pointer is over the board.
+      function overBoard(ev, pad) {
+        const r = board.getBoundingClientRect();
+        return (
+          ev.clientX >= r.left - pad &&
+          ev.clientX <= r.right + pad &&
+          ev.clientY >= r.top - pad &&
+          ev.clientY <= r.bottom + pad
+        );
+      }
+      const getGeo = (p) => (p.pins ? { pins: p.pins.map((q) => ({ c: q.c, r: q.r })) } : { c: p.c, r: p.r });
+      const setGeo = (p, g) => {
+        if (g.pins) p.pins = g.pins.map((q) => ({ c: q.c, r: q.r }));
+        else {
+          p.c = g.c;
+          p.r = g.r;
+        }
+      };
+      const shiftGeo = (g, dc, dr) =>
+        g.pins ? { pins: g.pins.map((q) => ({ c: q.c + dc, r: q.r + dr })) } : { c: g.c + dc, r: g.r + dr };
+      // Turns a transistor or diode around.
+      function turnAround(p) {
+        if (!p) return false;
+        if (p.type === 'npn') p.order = p.order.split('').reverse().join('');
+        else if (p.type === 'diode' || p.type === 'cap') p.pins.reverse();
+        else return false;
+        return true;
+      }
+      board.addEventListener('contextmenu', (ev) => {
+        ev.preventDefault();
+        const p = partAt(ev);
+        if (p) {
+          sel = p;
+          removeSel();
+          setHint('Part removed. Undo brings it back.');
+        }
+      });
+      board.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        const h = holeAt(ev),
+          [x, y] = evXY(ev);
+        if (armed) {
+          if (armed.two) {
+            if (pending) {
+              if (h && placePart(armed.make(pending, h))) {
+                pending = null;
+                armedHint();
+              }
+            } else if (h) drag = { kind: 'draw', a: h, b: h };
+          } else {
+            const p = placePart(armed.make(holeLoose(ev)));
+            if (p && armed.lead) nextLead();
+          }
+          return;
+        }
+        if (sel && sel.pins && parts.includes(sel))
+          for (let i = 0; i < 2; i++) {
+            const q = sel.pins[i];
+            if (Math.hypot(x - hx(q.c), y - hy(q.r)) < 9) {
+              drag = { kind: 'end', part: sel, i, base: getGeo(sel), bad: false, moved: false };
+              return;
+            }
+          }
+        const p = partAt(ev);
+        sel = p;
+        showProps();
+        if (p)
+          drag = {
+            kind: 'move',
+            part: p,
+            start: holeLoose(ev),
+            base: getGeo(p),
+            bad: false,
+            moved: false,
+            out: false,
+          };
+      });
+      window.addEventListener('pointermove', (ev) => {
+        const inside = overBoard(ev, 0);
+        hover = inside ? holeAt(ev) : null;
+        ghost = null;
+        const tag = $('dragTag');
+        if (!drag) {
+          if (armed && !armed.two && inside) {
+            ghost = armed.make(holeLoose(ev));
+            ghost.bad = !!validPart(ghost, leadOld(ghost));
+          }
+          probe();
+          return;
+        }
+        if (drag.kind === 'draw') {
+          drag.b = holeLoose(ev);
+          ghost = armed.make(drag.a, drag.b);
+          ghost.bad = !!validPart(ghost);
+        } else if (drag.kind === 'end') {
+          drag.part.pins[drag.i] = holeLoose(ev);
+          drag.moved = true;
+          drag.bad = !!validPart(drag.part, drag.part);
+        } else if (drag.kind === 'move') {
+          const h = holeLoose(ev),
+            dc = h.c - drag.start.c,
+            dr = drag.part.type === 'ic' ? 0 : h.r - drag.start.r;
+          setGeo(drag.part, shiftGeo(drag.base, dc, dr));
+          if (dc || dr) drag.moved = true;
+          const out = !overBoard(ev, 24);
+          if (out) drag.moved = true;
+          if (out !== drag.out)
+            setHint(
+              out ? 'Release to delete this part.' : 'Drag a part to move it, or drag one of its legs.',
+              out,
+            );
+          drag.out = out;
+          drag.bad = !!validPart(drag.part, drag.part);
+        } else if (drag.kind === 'tray') {
+          if (Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) > 6) drag.moved = true;
+          if (drag.moved) {
+            tag.style.display = 'block';
+            tag.textContent = drag.preset.label;
+            tag.style.left = ev.clientX + 12 + 'px';
+            tag.style.top = ev.clientY + 12 + 'px';
+          }
+          if (inside && drag.moved) {
+            ghost = drag.preset.make(holeLoose(ev));
+            ghost.bad = !!validPart(ghost, leadOld(ghost));
+          }
+        }
+      });
+      // Drops the dragged part, or puts it back if it does not fit.
+      function endDrag(ev, cancel) {
+        const d = drag;
+        drag = null;
+        ghost = null;
+        $('dragTag').style.display = 'none';
+        if (!d) return;
+        if (d.kind === 'draw') {
+          if (cancel) return;
+          if (d.b.c !== d.a.c || d.b.r !== d.a.r) placePart(armed.make(d.a, d.b));
+          else {
+            pending = d.a;
+            setHint('Now click the second hole, or press Esc to cancel.');
+          }
+        } else if (d.kind === 'end' || d.kind === 'move') {
+          if (!d.moved) return;
+          const now = getGeo(d.part);
+          setGeo(d.part, d.base);
+          if (cancel) return;
+          if (d.kind === 'move' && d.out) {
+            sel = d.part;
+            removeSel();
+            setHint('Part removed. Undo brings it back.');
+          } else if (d.bad) setHint('It cannot go there, so it went back.', true);
+          else if (JSON.stringify(now) !== JSON.stringify(d.base)) {
+            snapshot();
+            setGeo(d.part, now);
+            rebuild(true);
+          }
+        } else if (d.kind === 'tray') {
+          if (cancel) return;
+          if (!d.moved) {
+            arm(d.preset);
+            return;
+          }
+          if (overBoard(ev, 0)) {
+            if (placePart(d.preset.make(holeLoose(ev)))) {
+              if (armed) disarm();
+              setHint(`${d.preset.label} placed. Drag it to adjust.`);
+            }
+          }
+        }
+      }
+      window.addEventListener('pointerup', (ev) => endDrag(ev, false));
+      window.addEventListener('pointercancel', (ev) => endDrag(ev, true));
+      // Deletes the selected part.
+      function removeSel() {
+        if (!sel) return;
+        snapshot();
+        parts.splice(parts.indexOf(sel), 1);
+        sel = null;
+        rebuild();
+      }
+      document.addEventListener('keydown', (ev) => {
+        if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+        if (ev.key === 'Escape') {
+          if (drag) endDrag(ev, true);
+          disarm();
+        } else if ((ev.key === 'r' || ev.key === 'R') && sel) {
+          const before = JSON.stringify(parts);
+          if (turnAround(sel)) {
+            history.push(before);
+            rebuild(true);
+          }
+        } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel) {
+          ev.preventDefault();
+          removeSel();
+        } else if (ev.key === 'z' && (ev.ctrlKey || ev.metaKey)) {
+          ev.preventDefault();
+          undo();
+        } else if (sel && ev.key.startsWith('Arrow')) {
+          ev.preventDefault();
+          const dc = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0,
+            dr = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0;
+          const before = JSON.stringify(parts),
+            i = parts.indexOf(sel),
+            p = sel;
+          if (p.pins) p.pins = p.pins.map((q) => ({ c: q.c + dc, r: q.r + dr }));
+          else {
+            p.c += dc;
+            if (p.type !== 'ic') p.r += dr;
+          }
+          if (validPart(p, p)) {
+            parts = JSON.parse(before);
+            sel = parts[i];
+            setHint('It cannot move there.', true);
+            rebuild(true);
+          } else {
+            history.push(before);
+            rebuild(true);
+          }
+        }
+      });
+      // Goes back one step.
+      function undo() {
+        if (!history.length) return;
+        parts = JSON.parse(history.pop());
+        sel = null;
+        rebuild();
+      }
+      // Shows the voltage of the hole under the pointer.
+      function probe() {
+        const el = $('probe');
+        if (!hover || !net) {
+          el.textContent = '';
+          return;
+        }
+        const v = net.volt(hover.c, hover.r),
+          on = live && live.power;
+        const mates = [];
+        for (let r = 0; r < 14 && mates.length < 400; r++)
+          for (let c = 1; c <= NCOL; c++) if (net.N({ c, r }) === net.N(hover)) mates.push(1);
+        const touching = parts
+          .filter((p) => p.type !== 'wire' && pinsOf(p).some((q) => net.N(q) === net.N(hover)))
+          .map((p) => p.name || LEADS[p.kind][0]);
+        el.textContent = `${holeName(hover.c, hover.r)} · ${on ? (v === null ? 'not connected' : v.toFixed(2) + ' V') : 'power is off'} · joined to ${touching.length ? touching.join(', ') : 'nothing'}`;
+      }
+
+      /* ================================================================ state, save, evaluate */
+      function save() {
+        const data = JSON.stringify({ n: NCOL, p: parts, r: robot });
+        try {
+          localStorage.setItem('breadboard-lab', data);
+        } catch (e) {
+          /* storage may be unavailable */
+        }
+      }
+      // Restores a saved wiring.
+      function load(data) {
+        const d = JSON.parse(data);
+        if (!Array.isArray(d.p)) return false;
+        NCOL = d.n === 63 ? 63 : 30;
+        parts = d.p;
+        Object.keys(robot).forEach((k) => {
+          if (typeof d.r?.[k] === 'number') robot[k] = d.r[k];
+        });
+        return true;
+      }
+      let evalTimer = 0;
+      // Runs after every change to the board.
+      function rebuild(keepSel) {
+        if (!keepSel && sel && !parts.includes(sel)) sel = null;
+        net = buildNet();
+        const was = live ? live.power : false;
+        live = new Sim(net, TRACKS[trackKey], 0);
+        live.power = was;
+        trail = [];
+        save();
+        showProps();
+        markUI();
+        results = null;
+        renderResults();
+        clearTimeout(evalTimer);
+        evalTimer = setTimeout(evaluate, 120);
+        drawBoard();
+      }
+      // Tests the current setup and writes the verdict.
+      function evaluate() {
+        const d = diagnose();
+        $('verdict').className = 'verdict ' + d.headline[1];
+        $('verdict').textContent = d.headline[0];
+        $('notes').innerHTML = d.notes.map(([k, t]) => `<li class="${k}">${t}</li>`).join('');
+      }
+      // Fills the track test table.
+      function renderResults() {
+        const el = $('results');
+        if (!results) {
+          el.innerHTML = '<tr><td class="fine">Not run yet for this wiring.</td></tr>';
+          return;
+        }
+        el.innerHTML =
+          '<tr><th>Track</th><th>Result</th><th>Laps</th><th>Speed</th><th>Max offset</th><th>Nose swing</th></tr>' +
+          Object.values(results)
+            .map(
+              (x) =>
+                `<tr class="pick${x.key === trackKey ? ' sel' : ''}" data-k="${x.key}"><td>${TRACK_DEFS[x.key].name}</td><td class="${CLS[x.cls][1]}">${CLS[x.cls][0]}</td><td class="n">${x.laps}</td><td class="n">${(x.avgSpeed / 1000).toFixed(2)} m/s</td><td class="n">${x.maxE.toFixed(0)} mm</td><td class="n">±${x.swing.toFixed(0)}°</td></tr>`,
+            )
+            .join('');
+        el.querySelectorAll('tr.pick').forEach((tr) =>
+          tr.addEventListener('click', () => {
+            $('track').value = tr.dataset.k;
+            setTrack(tr.dataset.k);
+          }),
+        );
+      }
+      // Switches to another track.
+      function setTrack(k) {
+        trackKey = k;
+        const was = live.power;
+        live = new Sim(net, TRACKS[k], 0);
+        live.power = was;
+        trail = [];
+        renderResults();
+      }
+
+      /* ================================================================ track view and readings */
+      const view = $('view'),
+        vctx = view.getContext('2d');
+      // Draws the track and the robot.
+      function drawTrack() {
+        const r = view.getBoundingClientRect(),
+          d = window.devicePixelRatio || 1,
+          W = r.width,
+          Hh = r.height;
+        if (view.width !== Math.round(W * d) || view.height !== Math.round(Hh * d)) {
+          view.width = Math.round(W * d);
+          view.height = Math.round(Hh * d);
+        }
+        const g = vctx,
+          t = live.tr,
+          c = robot;
+        g.setTransform(d, 0, 0, d, 0, 0);
+        g.fillStyle = css('--floor');
+        g.fillRect(0, 0, W, Hh);
+        let sc, cx, cy;
+        const fol = $('follow').checked;
+        if (fol) {
+          sc = 1.4;
+          cx = live.x;
+          cy = live.y;
+        } else if (t.open) {
+          sc = W / 900;
+          cx = live.x + 250;
+          cy = 0;
+        } else {
+          const pad = 90;
+          sc = Math.min(W / (t.maxX - t.minX + 2 * pad), Hh / (t.maxY - t.minY + 2 * pad));
+          cx = (t.minX + t.maxX) / 2;
+          cy = (t.minY + t.maxY) / 2;
+        }
+        const X = (x) => W / 2 + (x - cx) * sc,
+          Y = (y) => Hh / 2 - (y - cy) * sc;
+        g.lineJoin = 'round';
+        g.strokeStyle = css('--tape');
+        g.lineWidth = c.tape * sc;
+        g.beginPath();
+        for (let i = 0; i < t.n; i += 2) {
+          if (i === 0) g.moveTo(X(t.px[i]), Y(t.py[i]));
+          else g.lineTo(X(t.px[i]), Y(t.py[i]));
+        }
+        if (!t.open) g.closePath();
+        g.stroke();
+        if (trail.length > 1) {
+          g.strokeStyle = 'rgba(11,107,203,.75)';
+          g.lineWidth = 1.5;
+          g.beginPath();
+          trail.forEach(([x, y], i) => {
+            if (i === 0 || Math.abs(x - trail[i - 1][0]) > 300) g.moveTo(X(x), Y(y));
+            else g.lineTo(X(x), Y(y));
+          });
+          g.stroke();
+        }
+        g.save();
+        g.translate(X(live.x), Y(live.y));
+        g.rotate(-live.th);
+        g.scale(sc, sc);
+        g.fillStyle = 'rgba(245,158,11,.85)';
+        g.strokeStyle = '#7c4a03';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.rect(-45, -c.trackw / 2 + 14, c.ahead + 60, c.trackw - 28);
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#222';
+        g.fillRect(-c.wheel / 2, -c.trackw / 2 - 10, c.wheel, 20);
+        g.fillRect(-c.wheel / 2, c.trackw / 2 - 10, c.wheel, 20);
+        [
+          [1, live.tapeL],
+          [-1, live.tapeR],
+        ].forEach(([s, tp]) => {
+          g.beginPath();
+          g.arc(c.ahead, (-s * c.spacing) / 2, 7, 0, 7);
+          g.fillStyle = !live.power ? '#9ca3af' : tp ? '#ef4444' : '#22c55e';
+          g.fill();
+          g.lineWidth = 1.5;
+          g.strokeStyle = '#fff';
+          g.stroke();
+        });
+        g.restore();
+      }
+      // Fills the live readings.
+      function readouts() {
+        const s = live,
+          o = s.o,
+          on = s.power && o.on,
+          row = (n, a, b) => `<tr><td>${n}</td><td class="n">${a}</td><td class="n">${b}</td></tr>`;
+        const sees = (tp) => (tp ? '<span class="bad">TAPE</span>' : '<span class="ok">floor</span>'),
+          V = (x) => (on ? x.toFixed(2) + ' V' : '—'),
+          Ai = (x) => (on ? x.toFixed(2) + ' A' : '—');
+        let h =
+          '<tr><th></th><th>Left</th><th>Right</th></tr>' +
+          row('Sensor sees', sees(s.tapeL), sees(s.tapeR)) +
+          row('Sensor OUT', V(o.S.L.v), V(o.S.R.v)) +
+          row('Motor voltage', V(o.M.L.v), V(o.M.R.v)) +
+          row('Motor current', Ai(o.M.L.i), Ai(o.M.R.i)) +
+          row('Wheel speed', Math.round(s.vL) + ' mm/s', Math.round(s.vR) + ' mm/s');
+        const qs = net.els.filter((e) => e.t === 'Q');
+        if (qs.length)
+          h += `<tr><td>Transistor heat</td><td class="n" colspan="2">${qs.map((e) => `${e.part.name} ${on ? e.pw.toFixed(2) + ' W' : '—'}`).join(' · ')}</td></tr>`;
+        $('live').innerHTML = h;
+        const lOn = Math.abs(s.vL) > 8,
+          rOn = Math.abs(s.vR) > 8;
+        const act = s.lost
+          ? 'LINE LOST'
+          : !s.power
+            ? 'OFF'
+            : o.short
+              ? 'SUPPLY SHORTED'
+              : s.vL < -8 || s.vR < -8
+                ? 'WHEEL REVERSED'
+                : lOn && rOn
+                  ? 'STRAIGHT'
+                  : rOn
+                    ? 'TURNING LEFT'
+                    : lOn
+                      ? 'TURNING RIGHT'
+                      : 'STOPPED';
+        $('chips').innerHTML = [
+          act,
+          `supply ${on ? o.vbat.toFixed(2) : '0.00'} V · ${on ? o.ibat.toFixed(2) : '0.00'} A`,
+          `offset ${s.e.toFixed(1)} mm`,
+          `${s.tr.open ? 'passes' : 'laps'} ${s.laps}`,
+          `${(s.dist / 1000).toFixed(2)} m in ${s.t.toFixed(1)} s`,
+        ]
+          .map((x) => `<span class="chip">${x}</span>`)
+          .join('');
+      }
+      let last = 0,
+        tick = 0;
+      // Runs once per frame: simulate, then draw.
+      function frame(ts) {
+        const real = Math.min(0.05, (ts - last) / 1000 || 0);
+        last = ts;
+        let acc = real * parseFloat($('rate').value);
+        if (live.power) {
+          while (acc > 0) {
+            live.step(DT);
+            acc -= DT;
+          }
+          if (!live.lost) {
+            trail.push([live.x, live.y]);
+            if (trail.length > 900) trail.shift();
+          }
+        }
+        drawBoard();
+        drawTrack();
+        if (++tick % 6 === 0) {
+          readouts();
+          probe();
+        }
+        requestAnimationFrame(frame);
+      }
+
+      /* ================================================================ start */
+      buildUI();
+      (function init() {
+        let ok = false;
+        try {
+          const h = location.hash.slice(1);
+          if (h) ok = load(decodeURIComponent(escape(atob(h))));
+        } catch (e) {
+          ok = false;
+        }
+        if (!ok)
+          try {
+            const s = localStorage.getItem('breadboard-lab');
+            if (s) ok = load(s);
+          } catch (e) {
+            ok = false;
+          }
+        if (!ok) parts = example('n2222');
+        $('size').value = String(NCOL);
+        $('track').value = trackKey;
+        ROBOT_FIELDS.forEach(([k]) => {
+          $('r_' + k).value = robot[k];
+        });
+      })();
+      disarm();
+      rebuild();
+      $('power').addEventListener('click', () => {
+        if (live.lost) setTrack(trackKey);
+        live.power = !live.power;
+        if (!live.power) live.o = solve(net, { on: false });
+        else live.step(DT);
+        $('power').textContent = live.power ? 'Power OFF' : 'Power ON';
+        readouts();
+      });
+      $('nudgeL').addEventListener('click', () => live.nudge(12));
+      $('nudgeR').addEventListener('click', () => live.nudge(-12));
+      $('reset').addEventListener('click', () => setTrack(trackKey));
+      $('track').addEventListener('change', (e) => setTrack(e.target.value));
+      $('undo').addEventListener('click', undo);
+      $('del').addEventListener('click', removeSel);
+      $('clear').addEventListener('click', () => {
+        if (!parts.length) return;
+        if (!confirm('Remove every part from the board? Undo can bring them back.')) return;
+        snapshot();
+        parts = [];
+        sel = null;
+        rebuild();
+        setHint('Board cleared. Undo brings it back.');
+      });
+      $('runTests').addEventListener('click', () => {
+        const b = $('runTests');
+        b.textContent = 'Testing…';
+        setTimeout(() => {
+          results = {};
+          Object.keys(TRACKS).forEach((k) => {
+            results[k] = runTest(k, 30);
+          });
+          renderResults();
+          b.textContent = 'Test this wiring on every track';
+        }, 30);
+      });
+      $('copyLink').addEventListener('click', () => {
+        const b = $('copyLink'),
+          url =
+            location.href.split('#')[0] +
+            '#' +
+            btoa(unescape(encodeURIComponent(JSON.stringify({ n: NCOL, p: parts, r: robot }))));
+        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+          () => {
+            b.textContent = 'Copied';
+          },
+          () => {
+            try {
+              location.hash = url.split('#')[1];
+            } catch (e) {
+              /* ignore */
+            }
+            b.textContent = 'Link is in the address bar';
+          },
+        );
+        setTimeout(() => {
+          b.textContent = 'Copy link to this wiring';
+        }, 1800);
+      });
+      window.__lab = {
+        get parts() {
+          return parts;
+        },
+        set parts(v) {
+          parts = v;
+          rebuild();
+        },
+        example,
+        buildNet,
+        solve,
+        runTest,
+        diagnose,
+        TRACKS,
+        get live() {
+          return live;
+        },
+        get net() {
+          return net;
+        },
+        H,
+        robot,
+      };
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

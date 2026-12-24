@@ -1,0 +1,692 @@
+<!doctype html>
+<!--
+  Line Follower Rev C: circuit diagram
+  The full Rev C schematic, with the breadboard hole beside every pin, a net list, and notes on how one channel works.
+
+  Made by Arglax. https://github.com/Arglax
+  Copyright (c) 2026 Arglax
+
+  In this file:
+    - Left channel
+    - Right channel
+    - Power, reference divider and unused op-amps
+    - Notes, net list and checks
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Line Follower Rev C: circuit diagram</title>
+    <meta name="author" content="Arglax" />
+    <meta
+      name="description"
+      content="The full Rev C schematic, with the breadboard hole beside every pin, a net list, and notes on how one channel works."
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #f3f4f6;
+        color: #111827;
+        font:
+          14px/1.5 system-ui,
+          'Segoe UI',
+          sans-serif;
+      }
+      .page {
+        max-width: 1560px;
+        margin: 0 auto;
+        padding: 18px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 2px;
+      }
+      .sub {
+        color: #4b5563;
+        margin: 0 0 12px;
+        max-width: 980px;
+      }
+      .sheet {
+        background: #fff;
+        border: 1px solid #d1d5db;
+        border-radius: 10px;
+        padding: 8px;
+        overflow-x: auto;
+      }
+      svg {
+        display: block;
+        min-width: 1250px;
+        width: 100%;
+        height: auto;
+      }
+      .w {
+        fill: none;
+        stroke: #111827;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .w.thick {
+        stroke-width: 3;
+      }
+      .w.pwr {
+        stroke: #b91c1c;
+      }
+      .sym {
+        fill: #fff;
+        stroke: #111827;
+        stroke-width: 1.8;
+      }
+      .sym.box {
+        fill: #f9fafb;
+      }
+      .fill {
+        fill: #111827;
+        stroke: #111827;
+        stroke-width: 1;
+      }
+      .dot {
+        fill: #111827;
+      }
+      text {
+        font-family: system-ui, 'Segoe UI', sans-serif;
+      }
+      .t {
+        font-size: 11.5px;
+        fill: #374151;
+      }
+      .ref {
+        font-size: 12.5px;
+        font-weight: 700;
+        fill: #111827;
+      }
+      .pin {
+        font-size: 11px;
+        font-weight: 700;
+        fill: #1d4ed8;
+      }
+      .hole {
+        font-size: 10.5px;
+        fill: #047857;
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      .sign {
+        font-size: 15px;
+        font-weight: 700;
+        fill: #111827;
+      }
+      .big {
+        font-size: 17px;
+        font-weight: 700;
+        fill: #111827;
+      }
+      .head {
+        font-size: 14px;
+        font-weight: 700;
+        fill: #111827;
+        letter-spacing: 0.02em;
+      }
+      .net {
+        font-size: 12px;
+        font-weight: 700;
+        fill: #7c3aed;
+      }
+      .pwrt {
+        fill: #b91c1c;
+        font-weight: 700;
+      }
+      .key span {
+        display: inline-block;
+        margin-right: 16px;
+      }
+      .k1 {
+        color: #1d4ed8;
+        font-weight: 700;
+      }
+      .k2 {
+        color: #047857;
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      .k3 {
+        color: #7c3aed;
+        font-weight: 700;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+        background: #fff;
+      }
+      th,
+      td {
+        border: 1px solid #d1d5db;
+        padding: 5px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f9fafb;
+      }
+      td.m {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 12px;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 18px 0 6px;
+      }
+      ul {
+        margin: 4px 0;
+        padding-left: 20px;
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        .page {
+          padding: 0;
+        }
+        .sheet {
+          border: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="./" style="display: inline-block; padding: 14px 18px 0; color: inherit; font-weight: 600"
+      >Back to all circuits</a
+    >
+    <div class="page">
+      <h1>Signals and Systems Line Follower — Rev C circuit diagram</h1>
+      <p class="sub">
+        Matches the Rev C half-breadboard build: LM324N, 2N2222A emitter followers, 10k trimpots, 27k / 10k
+        reference. Every symbol carries its breadboard holes so the drawing can be checked against the board.
+      </p>
+      <p class="key">
+        <span><span class="k1">Blue</span> = pin number or leg</span
+        ><span><span class="k2">Green</span> = breadboard hole</span
+        ><span><span class="k3">Purple</span> = named net</span
+        ><span
+          >All ground symbols are the same node (the (−) rails). All +6 V symbols are the (+) rails.</span
+        >
+      </p>
+      <div class="sheet">
+        <svg viewBox="0 0 1520 780" role="img" aria-label="Circuit diagram of the Rev C analog line follower">
+          <text class="head" x="40" y="92" text-anchor="start">Left channel</text>
+          <rect class="sym box" x="50" y="145" width="100" height="110" rx="6" />
+          <text class="ref" x="100" y="164" text-anchor="middle">Left</text>
+          <text class="t" x="100" y="178" text-anchor="middle">IR sensor</text>
+          <text class="hole" x="100" y="230" text-anchor="middle">10k pull-up</text>
+          <text class="hole" x="100" y="242" text-anchor="middle">on OUT inside</text>
+          <text class="t" x="146" y="168" text-anchor="start"></text>
+          <polyline class="w" points="150,160 175,160 175,148" />
+          <polyline class="w" points="175,148 175,138" />
+          <polyline class="w pwr" points="166,138 184,138" />
+          <text class="t pwrt" x="175" y="133" text-anchor="middle">+6 V</text>
+          <text class="pin" x="153" y="156" text-anchor="start">VCC</text>
+          <polyline class="w" points="150,245 175,245 175,252" />
+          <polyline class="w" points="175,252 175,260" />
+          <polyline class="w" points="164,260 186,260" />
+          <polyline class="w" points="168,264 182,264" />
+          <polyline class="w" points="172,268 178,268" />
+          <text class="pin" x="153" y="241" text-anchor="start">GND</text>
+          <text class="pin" x="153" y="195" text-anchor="start">OUT</text>
+          <text class="hole" x="180" y="195" text-anchor="start">G9</text>
+          <text class="hole" x="182" y="170" text-anchor="start">bottom (+) 3</text>
+          <text class="hole" x="190" y="260" text-anchor="start">bottom (−) 4</text>
+          <polyline class="w" points="150,200 200,200" />
+          <polyline
+            class="w"
+            points="200,200 208,200 211.667,194 219,206 226.333,194 233.667,206 241,194 248.333,206 252,200 260,200"
+          />
+          <polyline class="w" points="260,200 380,200" />
+          <text class="ref" x="230" y="188" text-anchor="middle">R5 10 kΩ</text>
+          <text class="hole" x="230" y="220" text-anchor="middle">H9 – H13</text>
+          <circle class="dot" cx="300" cy="200" r="3.6" />
+          <polygon class="sym" points="380,175 380,265 470,220" />
+          <text class="sign" x="388" y="205" text-anchor="start">−</text>
+          <text class="sign" x="388" y="245" text-anchor="start">+</text>
+          <text class="ref" x="414" y="224" text-anchor="middle">U1A</text>
+          <text class="pin" x="375" y="194" text-anchor="end">2</text>
+          <text class="pin" x="375" y="254" text-anchor="end">3</text>
+          <text class="pin" x="474" y="212" text-anchor="start">1</text>
+          <text class="hole" x="358" y="194" text-anchor="end">F13</text>
+          <text class="hole" x="358" y="254" text-anchor="end">F14</text>
+          <text class="hole" x="486" y="212" text-anchor="start">F12</text>
+          <polyline class="w" points="380,240 324,240 324,278" />
+          <text class="t net" x="324" y="292" text-anchor="middle">VREF</text>
+          <polyline class="w" points="470,220 520,220" />
+          <circle class="dot" cx="520" cy="220" r="3.6" />
+          <polyline class="w" points="520,220 520,140 500,140" />
+          <polyline
+            class="w"
+            points="440,140 448,140 451.667,134 459,146 466.333,134 473.667,146 481,134 488.333,146 492,140 500,140"
+          />
+          <polyline class="w" points="400,140 440,140" />
+          <text class="ref" x="470" y="128" text-anchor="middle">R7 10 kΩ</text>
+          <text class="hole" x="470" y="160" text-anchor="middle">J12 – J6</text>
+          <polyline
+            class="w"
+            points="340,140 348,140 351.667,134 359,146 366.333,134 373.667,146 381,134 388.333,146 392,140 400,140"
+          />
+          <polyline class="w" points="340,140 326,140" />
+          <polyline class="w" points="322,136 330,144" />
+          <polyline class="w" points="322,144 330,136" />
+          <polyline class="w" points="300,200 300,102 370,102 370,128" />
+          <polygon class="fill" points="370,134 365,124 375,124" />
+          <text class="ref" x="382" y="96" text-anchor="start">VR1 10 kΩ trimpot</text>
+          <text class="hole" x="382" y="110" text-anchor="start">G4 · G5 (wiper) · G6</text>
+          <text class="hole" x="307" y="158" text-anchor="start">G4 open</text>
+          <text class="hole" x="366" y="96" text-anchor="end">wiper G5, jumper I5–I13</text>
+          <text class="hole" x="404" y="154" text-anchor="start">G6</text>
+          <polyline class="w" points="520,220 640,220" />
+          <circle class="sym" cx="650" cy="220" r="30" />
+          <polyline class="w thick" points="640,204 640,236" />
+          <polyline class="w" points="640,213 666,196" />
+          <polyline class="w" points="640,227 666,244" />
+          <polygon class="fill" points="666,244 654.331,241.747 659.256,234.214" />
+          <text class="ref" x="684" y="210" text-anchor="start">Q1</text>
+          <text class="t" x="684" y="224" text-anchor="start">2N2222A</text>
+          <text class="pin" x="634" y="213" text-anchor="end">B</text>
+          <text class="hole" x="606" y="213" text-anchor="end">C7</text>
+          <text class="hole" x="576" y="236" text-anchor="middle">jumper G12–E7</text>
+          <polyline class="w" points="666,196 666,138" />
+          <polyline class="w" points="666,138 666,128" />
+          <polyline class="w pwr" points="657,128 675,128" />
+          <text class="t pwrt" x="666" y="123" text-anchor="middle">+6 V</text>
+          <text class="pin" x="672" y="166" text-anchor="start">C</text>
+          <text class="hole" x="684" y="166" text-anchor="start">C8 · jumper A8–top (+) 8</text>
+          <polyline class="w" points="666,244 666,285" />
+          <circle class="dot" cx="666" cy="285" r="3.6" />
+          <text class="pin" x="658" y="266" text-anchor="end">E</text>
+          <text class="hole" x="646" y="266" text-anchor="end">C6</text>
+          <polyline class="w" points="666,285 666,308" />
+          <circle class="sym" cx="666" cy="328" r="20" />
+          <text class="big" x="666" y="334" text-anchor="middle">M</text>
+          <polyline class="w" points="666,348 666,376" />
+          <polyline class="w" points="666,376 666,384" />
+          <polyline class="w" points="655,384 677,384" />
+          <polyline class="w" points="659,388 673,388" />
+          <polyline class="w" points="663,392 669,392" />
+          <text class="ref" x="640" y="324" text-anchor="end">Left</text>
+          <text class="t" x="640" y="338" text-anchor="end">gear motor</text>
+          <text class="sign" x="660" y="304" text-anchor="end">+</text>
+          <text class="sign" x="660" y="366" text-anchor="end">−</text>
+          <text class="hole" x="640" y="304" text-anchor="end">E6</text>
+          <text class="hole" x="640" y="366" text-anchor="end">top (−) 5</text>
+          <polyline class="w" points="666,285 760,285" />
+          <polyline class="w" points="760,285 760,322.5" />
+          <polyline class="w" points="760,338.5 760,376" />
+          <polygon class="fill" points="751,338.5 769,338.5 760,322.5" />
+          <polyline class="w thick" points="751,322.5 769,322.5" />
+          <polyline class="w" points="760,376 760,384" />
+          <polyline class="w" points="749,384 771,384" />
+          <polyline class="w" points="753,388 767,388" />
+          <polyline class="w" points="757,392 763,392" />
+          <text class="ref" x="776" y="326" text-anchor="start">D1</text>
+          <text class="t" x="776" y="340" text-anchor="start">1N4007 / FR107</text>
+          <text class="hole" x="776" y="308" text-anchor="start">stripe B6</text>
+          <text class="hole" x="776" y="360" text-anchor="start">plain top (−) 6</text>
+          <text class="head" x="40" y="452" text-anchor="start">Right channel</text>
+          <rect class="sym box" x="50" y="505" width="100" height="110" rx="6" />
+          <text class="ref" x="100" y="524" text-anchor="middle">Right</text>
+          <text class="t" x="100" y="538" text-anchor="middle">IR sensor</text>
+          <text class="hole" x="100" y="590" text-anchor="middle">10k pull-up</text>
+          <text class="hole" x="100" y="602" text-anchor="middle">on OUT inside</text>
+          <text class="t" x="146" y="528" text-anchor="start"></text>
+          <polyline class="w" points="150,520 175,520 175,508" />
+          <polyline class="w" points="175,508 175,498" />
+          <polyline class="w pwr" points="166,498 184,498" />
+          <text class="t pwrt" x="175" y="493" text-anchor="middle">+6 V</text>
+          <text class="pin" x="153" y="516" text-anchor="start">VCC</text>
+          <polyline class="w" points="150,605 175,605 175,612" />
+          <polyline class="w" points="175,612 175,620" />
+          <polyline class="w" points="164,620 186,620" />
+          <polyline class="w" points="168,624 182,624" />
+          <polyline class="w" points="172,628 178,628" />
+          <text class="pin" x="153" y="601" text-anchor="start">GND</text>
+          <text class="pin" x="153" y="555" text-anchor="start">OUT</text>
+          <text class="hole" x="180" y="555" text-anchor="start">G21</text>
+          <text class="hole" x="182" y="530" text-anchor="start">top (+) 3</text>
+          <text class="hole" x="190" y="620" text-anchor="start">top (−) 4</text>
+          <polyline class="w" points="150,560 200,560" />
+          <polyline
+            class="w"
+            points="200,560 208,560 211.667,554 219,566 226.333,554 233.667,566 241,554 248.333,566 252,560 260,560"
+          />
+          <polyline class="w" points="260,560 380,560" />
+          <text class="ref" x="230" y="548" text-anchor="middle">R6 10 kΩ</text>
+          <text class="hole" x="230" y="580" text-anchor="middle">H21 – H17</text>
+          <circle class="dot" cx="300" cy="560" r="3.6" />
+          <polygon class="sym" points="380,535 380,625 470,580" />
+          <text class="sign" x="388" y="565" text-anchor="start">−</text>
+          <text class="sign" x="388" y="605" text-anchor="start">+</text>
+          <text class="ref" x="414" y="584" text-anchor="middle">U1B</text>
+          <text class="pin" x="375" y="554" text-anchor="end">6</text>
+          <text class="pin" x="375" y="614" text-anchor="end">5</text>
+          <text class="pin" x="474" y="572" text-anchor="start">7</text>
+          <text class="hole" x="358" y="554" text-anchor="end">F17</text>
+          <text class="hole" x="358" y="614" text-anchor="end">F16</text>
+          <text class="hole" x="486" y="572" text-anchor="start">F18</text>
+          <polyline class="w" points="380,600 324,600 324,638" />
+          <text class="t net" x="324" y="652" text-anchor="middle">VREF</text>
+          <polyline class="w" points="470,580 520,580" />
+          <circle class="dot" cx="520" cy="580" r="3.6" />
+          <polyline class="w" points="520,580 520,500 500,500" />
+          <polyline
+            class="w"
+            points="440,500 448,500 451.667,494 459,506 466.333,494 473.667,506 481,494 488.333,506 492,500 500,500"
+          />
+          <polyline class="w" points="400,500 440,500" />
+          <text class="ref" x="470" y="488" text-anchor="middle">R8 10 kΩ</text>
+          <text class="hole" x="470" y="520" text-anchor="middle">J18 – J24</text>
+          <polyline
+            class="w"
+            points="340,500 348,500 351.667,494 359,506 366.333,494 373.667,506 381,494 388.333,506 392,500 400,500"
+          />
+          <polyline class="w" points="340,500 326,500" />
+          <polyline class="w" points="322,496 330,504" />
+          <polyline class="w" points="322,504 330,496" />
+          <polyline class="w" points="300,560 300,462 370,462 370,488" />
+          <polygon class="fill" points="370,494 365,484 375,484" />
+          <text class="ref" x="382" y="456" text-anchor="start">VR2 10 kΩ trimpot</text>
+          <text class="hole" x="382" y="470" text-anchor="start">G24 · G25 (wiper) · G26</text>
+          <text class="hole" x="307" y="518" text-anchor="start">G26 open</text>
+          <text class="hole" x="366" y="456" text-anchor="end">wiper G25, jumper I25–I17</text>
+          <text class="hole" x="404" y="514" text-anchor="start">G24</text>
+          <polyline class="w" points="520,580 640,580" />
+          <circle class="sym" cx="650" cy="580" r="30" />
+          <polyline class="w thick" points="640,564 640,596" />
+          <polyline class="w" points="640,573 666,556" />
+          <polyline class="w" points="640,587 666,604" />
+          <polygon class="fill" points="666,604 654.331,601.747 659.256,594.214" />
+          <text class="ref" x="684" y="570" text-anchor="start">Q2</text>
+          <text class="t" x="684" y="584" text-anchor="start">2N2222A</text>
+          <text class="pin" x="634" y="573" text-anchor="end">B</text>
+          <text class="hole" x="606" y="573" text-anchor="end">C23</text>
+          <text class="hole" x="576" y="596" text-anchor="middle">jumper G18–E23</text>
+          <polyline class="w" points="666,556 666,498" />
+          <polyline class="w" points="666,498 666,488" />
+          <polyline class="w pwr" points="657,488 675,488" />
+          <text class="t pwrt" x="666" y="483" text-anchor="middle">+6 V</text>
+          <text class="pin" x="672" y="526" text-anchor="start">C</text>
+          <text class="hole" x="684" y="526" text-anchor="start">C22 · jumper A22–top (+) 22</text>
+          <polyline class="w" points="666,604 666,645" />
+          <circle class="dot" cx="666" cy="645" r="3.6" />
+          <text class="pin" x="658" y="626" text-anchor="end">E</text>
+          <text class="hole" x="646" y="626" text-anchor="end">C24</text>
+          <polyline class="w" points="666,645 666,668" />
+          <circle class="sym" cx="666" cy="688" r="20" />
+          <text class="big" x="666" y="694" text-anchor="middle">M</text>
+          <polyline class="w" points="666,708 666,736" />
+          <polyline class="w" points="666,736 666,744" />
+          <polyline class="w" points="655,744 677,744" />
+          <polyline class="w" points="659,748 673,748" />
+          <polyline class="w" points="663,752 669,752" />
+          <text class="ref" x="640" y="684" text-anchor="end">Right</text>
+          <text class="t" x="640" y="698" text-anchor="end">gear motor</text>
+          <text class="sign" x="660" y="664" text-anchor="end">+</text>
+          <text class="sign" x="660" y="726" text-anchor="end">−</text>
+          <text class="hole" x="640" y="664" text-anchor="end">E24</text>
+          <text class="hole" x="640" y="726" text-anchor="end">top (−) 26</text>
+          <polyline class="w" points="666,645 760,645" />
+          <polyline class="w" points="760,645 760,682.5" />
+          <polyline class="w" points="760,698.5 760,736" />
+          <polygon class="fill" points="751,698.5 769,698.5 760,682.5" />
+          <polyline class="w thick" points="751,682.5 769,682.5" />
+          <polyline class="w" points="760,736 760,744" />
+          <polyline class="w" points="749,744 771,744" />
+          <polyline class="w" points="753,748 767,748" />
+          <polyline class="w" points="757,752 763,752" />
+          <text class="ref" x="776" y="686" text-anchor="start">D2</text>
+          <text class="t" x="776" y="700" text-anchor="start">1N4007 / FR107</text>
+          <text class="hole" x="776" y="668" text-anchor="start">stripe B24</text>
+          <text class="hole" x="776" y="720" text-anchor="start">plain top (−) 24</text>
+          <text class="head" x="930" y="92" text-anchor="start">Power and reference</text>
+          <polyline class="w pwr" points="930,150 1360,150" />
+          <polyline class="w" points="930,340 1360,340" />
+          <polyline class="w" points="930,150 930,140" />
+          <polyline class="w pwr" points="921,140 939,140" />
+          <text class="t pwrt" x="930" y="135" text-anchor="middle">+6 V</text>
+          <polyline class="w" points="930,340 930,348" />
+          <polyline class="w" points="919,348 941,348" />
+          <polyline class="w" points="923,352 937,352" />
+          <polyline class="w" points="927,356 933,356" />
+          <polyline class="w" points="970,150 970,230" />
+          <polyline class="w" points="970,260 970,340" />
+          <polyline class="w" points="957,230 983,230" />
+          <polyline class="w thick" points="963,240 977,240" />
+          <polyline class="w" points="957,250 983,250" />
+          <polyline class="w thick" points="963,260 977,260" />
+          <text class="sign" x="953" y="227" text-anchor="end">+</text>
+          <circle class="dot" cx="970" cy="150" r="3.6" />
+          <circle class="dot" cx="970" cy="340" r="3.6" />
+          <text class="ref" x="988" y="236" text-anchor="start">BT1</text>
+          <text class="t" x="988" y="250" text-anchor="start">4 × AA, 6 V</text>
+          <text class="hole" x="988" y="264" text-anchor="start">(+) top (+) 29</text>
+          <text class="hole" x="988" y="276" text-anchor="start">(−) top (−) 29</text>
+          <polyline class="w" points="1100,150 1100,241" />
+          <polyline class="w" points="1100,249 1100,340" />
+          <polyline class="w thick" points="1088,241 1112,241" />
+          <polyline class="w thick" points="1088,249 1112,249" />
+          <text class="sign" x="1084" y="237" text-anchor="end">+</text>
+          <circle class="dot" cx="1100" cy="150" r="3.6" />
+          <circle class="dot" cx="1100" cy="340" r="3.6" />
+          <text class="ref" x="1118" y="236" text-anchor="start">C1</text>
+          <text class="t" x="1118" y="250" text-anchor="start">470 µF</text>
+          <text class="hole" x="1118" y="264" text-anchor="start">bottom (+) 22</text>
+          <text class="hole" x="1118" y="276" text-anchor="start">bottom (−) 23</text>
+          <polyline class="w" points="1220,150 1220,241" />
+          <polyline class="w" points="1220,249 1220,340" />
+          <polyline class="w thick" points="1208,241 1232,241" />
+          <polyline class="w thick" points="1208,249 1232,249" />
+          <circle class="dot" cx="1220" cy="150" r="3.6" />
+          <circle class="dot" cx="1220" cy="340" r="3.6" />
+          <text class="ref" x="1236" y="236" text-anchor="start">C2</text>
+          <text class="t" x="1236" y="250" text-anchor="start">0.1 µF</text>
+          <text class="hole" x="1236" y="264" text-anchor="start">bottom (+) 17</text>
+          <text class="hole" x="1236" y="276" text-anchor="start">bottom (−) 17</text>
+          <polyline class="w" points="1360,150 1360,176" />
+          <rect class="sym box" x="1330" y="176" width="60" height="138" rx="5" />
+          <polyline class="w" points="1360,314 1360,340" />
+          <text class="ref" x="1360" y="230" text-anchor="middle">U1</text>
+          <text class="t" x="1360" y="246" text-anchor="middle">LM324N</text>
+          <text class="t" x="1360" y="262" text-anchor="middle">supply</text>
+          <text class="pin" x="1366" y="170" text-anchor="start">pin 4</text>
+          <text class="pin" x="1366" y="332" text-anchor="start">pin 11</text>
+          <text class="hole" x="1398" y="194" text-anchor="start">F15, jumper</text>
+          <text class="hole" x="1398" y="206" text-anchor="start">J15–bottom (+) 15</text>
+          <text class="hole" x="1398" y="296" text-anchor="start">E15, jumper</text>
+          <text class="hole" x="1398" y="308" text-anchor="start">A15–top (−) 15</text>
+          <text class="head" x="930" y="394" text-anchor="start">Reference divider</text>
+          <polyline class="w" points="960,440 960,430" />
+          <polyline class="w pwr" points="951,430 969,430" />
+          <text class="t pwrt" x="960" y="425" text-anchor="middle">+6 V</text>
+          <polyline
+            class="w"
+            points="960,440 960,448 954,455 966,469 954,483 966,497 954,511 966,525 960,532 960,540"
+          />
+          <polyline
+            class="w"
+            points="960,560 960,568 954,575 966,589 954,603 966,617 954,631 966,645 960,652 960,660"
+          />
+          <polyline class="w" points="960,540 960,560" />
+          <polyline class="w" points="960,660 960,668" />
+          <polyline class="w" points="949,668 971,668" />
+          <polyline class="w" points="953,672 967,672" />
+          <polyline class="w" points="957,676 963,676" />
+          <circle class="dot" cx="960" cy="550" r="3.6" />
+          <polyline class="w" points="960,550 1010,550" />
+          <text class="t net" x="1016" y="555" text-anchor="start">VREF ≈ 1.62 V</text>
+          <text class="t" x="1016" y="571" text-anchor="start">to U1 pins 3 and 5</text>
+          <text class="hole" x="1016" y="585" text-anchor="start">F14, F16</text>
+          <text class="hole" x="1016" y="597" text-anchor="start">jumper G14–G16</text>
+          <text class="ref" x="976" y="486" text-anchor="start">R1 27 kΩ</text>
+          <text class="hole" x="976" y="500" text-anchor="start">bottom (+) 14 – H14</text>
+          <text class="ref" x="976" y="630" text-anchor="start">R2 10 kΩ</text>
+          <text class="hole" x="976" y="644" text-anchor="start">H16 – bottom (−) 16</text>
+          <text class="head" x="1150" y="394" text-anchor="start">Unused op-amps (parked)</text>
+          <polygon class="sym" points="1220,445 1220,535 1310,490" />
+          <text class="sign" x="1228" y="475" text-anchor="start">−</text>
+          <text class="sign" x="1228" y="515" text-anchor="start">+</text>
+          <text class="ref" x="1254" y="494" text-anchor="middle">U1C</text>
+          <text class="pin" x="1215" y="464" text-anchor="end">9</text>
+          <text class="pin" x="1215" y="524" text-anchor="end">10</text>
+          <text class="pin" x="1314" y="482" text-anchor="start">8</text>
+          <text class="hole" x="1198" y="464" text-anchor="end">E17</text>
+          <text class="hole" x="1198" y="524" text-anchor="end">E16</text>
+          <text class="hole" x="1326" y="482" text-anchor="start">E18</text>
+          <polyline class="w" points="1310,490 1360,490 1360,426 1158,426 1158,470 1220,470" />
+          <circle class="dot" cx="1360" cy="490" r="3.6" />
+          <polyline class="w" points="1220,510 1158,510 1158,540" />
+          <polyline class="w" points="1158,540 1158,548" />
+          <polyline class="w" points="1147,548 1169,548" />
+          <polyline class="w" points="1151,552 1165,552" />
+          <polyline class="w" points="1155,556 1161,556" />
+          <text class="hole" x="1260" y="420" text-anchor="middle">jumper D18–D17</text>
+          <text class="hole" x="1176" y="556" text-anchor="start">jumper A16–top (−) 16</text>
+          <polygon class="sym" points="1220,625 1220,715 1310,670" />
+          <text class="sign" x="1228" y="655" text-anchor="start">−</text>
+          <text class="sign" x="1228" y="695" text-anchor="start">+</text>
+          <text class="ref" x="1254" y="674" text-anchor="middle">U1D</text>
+          <text class="pin" x="1215" y="644" text-anchor="end">13</text>
+          <text class="pin" x="1215" y="704" text-anchor="end">12</text>
+          <text class="pin" x="1314" y="662" text-anchor="start">14</text>
+          <text class="hole" x="1198" y="644" text-anchor="end">E13</text>
+          <text class="hole" x="1198" y="704" text-anchor="end">E14</text>
+          <text class="hole" x="1334" y="662" text-anchor="start">E12</text>
+          <polyline class="w" points="1310,670 1360,670 1360,606 1158,606 1158,650 1220,650" />
+          <circle class="dot" cx="1360" cy="670" r="3.6" />
+          <polyline class="w" points="1220,690 1158,690 1158,720" />
+          <polyline class="w" points="1158,720 1158,728" />
+          <polyline class="w" points="1147,728 1169,728" />
+          <polyline class="w" points="1151,732 1165,732" />
+          <polyline class="w" points="1155,736 1161,736" />
+          <text class="hole" x="1260" y="600" text-anchor="middle">jumper D12–D13</text>
+          <text class="hole" x="1176" y="736" text-anchor="start">jumper A14–top (−) 14</text>
+        </svg>
+      </div>
+
+      <h2>How one channel works</h2>
+      <ul>
+        <li>The divider R1 / R2 holds both "+" inputs at VREF = 6 V × 10 / (27 + 10) ≈ 1.62 V.</li>
+        <li>
+          Each op-amp is an inverting amplifier around VREF. Feedback resistance Rf = 10 kΩ (R7 or R8) plus
+          the part of the trimpot between its used end and the wiper, so 10 to 20 kΩ.
+        </li>
+        <li>
+          Sensor over the light floor: OUT is near 0 V, so the op-amp output is about VREF × (1 + Rf / 10k),
+          roughly 3.2 to 4.5 V. The transistor passes that, minus about 0.8 V, to the motor.
+        </li>
+        <li>
+          Sensor over the black tape: OUT is pulled up to 6 V through the module's 10 kΩ, which drives the
+          op-amp output to 0 V and stops that motor.
+        </li>
+        <li>
+          D1 and D2 sit across the motors, stripe toward the transistor, to absorb the motor's kick when it
+          switches off.
+        </li>
+      </ul>
+
+      <h2>Net list</h2>
+      <table>
+        <tr>
+          <th>Net</th>
+          <th>Connects</th>
+          <th>Breadboard strips</th>
+        </tr>
+        <tr>
+          <td>+6 V</td>
+          <td>Battery (+), both sensor VCC, R1 top, U1 pin 4, Q1 and Q2 collectors, C1 (+), C2</td>
+          <td class="m">
+            top (+) and bottom (+) rails, linked at column 30; columns 8 and 22 (A–E); column 15 (F–J)
+          </td>
+        </tr>
+        <tr>
+          <td>GND</td>
+          <td>
+            Battery (−), both sensor GND, R2 bottom, U1 pin 11, both motor (−), D1 and D2 plain ends, C1 (−),
+            C2, U1 pins 10 and 12
+          </td>
+          <td class="m">top (−) and bottom (−) rails, linked at column 28; columns 14, 15, 16 (A–E)</td>
+        </tr>
+        <tr>
+          <td>VREF</td>
+          <td>R1 bottom, R2 top, U1 pin 3, U1 pin 5</td>
+          <td class="m">columns 14 and 16 (F–J), joined by jumper G14–G16</td>
+        </tr>
+        <tr>
+          <td>Left sensor OUT</td>
+          <td>Left sensor OUT, R5</td>
+          <td class="m">column 9 (F–J)</td>
+        </tr>
+        <tr>
+          <td>Left IN−</td>
+          <td>R5, U1 pin 2, VR1 wiper</td>
+          <td class="m">column 13 (F–J), column 5 (F–J) via jumper I5–I13</td>
+        </tr>
+        <tr>
+          <td>Left OUT</td>
+          <td>U1 pin 1, R7, Q1 base</td>
+          <td class="m">column 12 (F–J), column 7 (A–E) via jumper G12–E7</td>
+        </tr>
+        <tr>
+          <td>Left feedback mid</td>
+          <td>R7, VR1 end</td>
+          <td class="m">column 6 (F–J)</td>
+        </tr>
+        <tr>
+          <td>Left motor (+)</td>
+          <td>Q1 emitter, D1 stripe, left motor (+)</td>
+          <td class="m">column 6 (A–E)</td>
+        </tr>
+        <tr>
+          <td>Right sensor OUT</td>
+          <td>Right sensor OUT, R6</td>
+          <td class="m">column 21 (F–J)</td>
+        </tr>
+        <tr>
+          <td>Right IN−</td>
+          <td>R6, U1 pin 6, VR2 wiper</td>
+          <td class="m">column 17 (F–J), column 25 (F–J) via jumper I25–I17</td>
+        </tr>
+        <tr>
+          <td>Right OUT</td>
+          <td>U1 pin 7, R8, Q2 base</td>
+          <td class="m">column 18 (F–J), column 23 (A–E) via jumper G18–E23</td>
+        </tr>
+        <tr>
+          <td>Right feedback mid</td>
+          <td>R8, VR2 end</td>
+          <td class="m">column 24 (F–J)</td>
+        </tr>
+        <tr>
+          <td>Right motor (+)</td>
+          <td>Q2 emitter, D2 stripe, right motor (+)</td>
+          <td class="m">column 24 (A–E)</td>
+        </tr>
+        <tr>
+          <td>U1C parked</td>
+          <td>U1 pin 8 to pin 9</td>
+          <td class="m">columns 18 and 17 (A–E), jumper D18–D17</td>
+        </tr>
+        <tr>
+          <td>U1D parked</td>
+          <td>U1 pin 14 to pin 13</td>
+          <td class="m">columns 12 and 13 (A–E), jumper D12–D13</td>
+        </tr>
+      </table>
+
+      <h2>Check on your own parts</h2>
+      <ul>
+        <li>
+          2N2222A leg order (emitter, base, collector with the flat face toward you). A P2N2222A is the
+          reverse.
+        </li>
+        <li>Sensor module pin order and that its OUT goes low over a light surface.</li>
+        <li>That the power rails on your board run unbroken along its length.</li>
+        <li>Values are calculated from typical datasheet figures and have not been bench-tested.</li>
+      </ul>
+    </div>
+  </body>
+</html>
