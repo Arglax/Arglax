@@ -68,7 +68,7 @@
     <g transform="translate(24, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#1b324a" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#00e5ff"/>
-      <text x="82" y="52" text-anchor="middle" class="val">42,288</text>
+      <text x="82" y="52" text-anchor="middle" class="val">45,895</text>
       <text x="82" y="82" text-anchor="middle" class="lbl">RELEASE DOWNLOADS</text>
     </g>
 
@@ -76,35 +76,35 @@
     <g transform="translate(201, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#1b324a" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#00e5ff"/>
-      <text x="82" y="52" text-anchor="middle" class="val">93,354</text>
-      <text x="82" y="82" text-anchor="middle" class="lbl">ORGANIC VIEWS</text>
+      <text x="82" y="52" text-anchor="middle" class="val">109,787</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">GITHUB PAGE VIEWS</text>
     </g>
 
     <!-- Tile 3 -->
     <g transform="translate(378, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#3d1c2b" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#ff2a5f"/>
-      <text x="82" y="52" text-anchor="middle" class="val">45,939 hrs</text>
-      <text x="82" y="82" text-anchor="middle" class="lbl">ENGINE RUNTIME</text>
+      <text x="82" y="52" text-anchor="middle" class="val">62,301 hrs</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">MVS RUNNING TIME</text>
     </g>
 
     <!-- Tile 4 -->
     <g transform="translate(555, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#243a1d" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#a8ff1e"/>
-      <text x="82" y="52" text-anchor="middle" class="val">87</text>
-      <text x="82" y="82" text-anchor="middle" class="lbl">COUNTRIES</text>
+      <text x="82" y="52" text-anchor="middle" class="val">90</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">COUNTRIES &amp; REGIONS</text>
     </g>
 
     <!-- Tile 5 -->
     <g transform="translate(732, 90)">
       <polygon points="10,0 164,0 164,106 154,116 0,116 0,10" fill="url(#cardGrad)" stroke="#243a1d" stroke-width="1.2"/>
       <rect x="10" y="0" width="46" height="2" fill="#a8ff1e"/>
-      <text x="82" y="52" text-anchor="middle" class="val">99.75%</text>
-      <text x="82" y="82" text-anchor="middle" class="lbl">CRASH-FREE</text>
+      <text x="82" y="52" text-anchor="middle" class="val">99.69%</text>
+      <text x="82" y="82" text-anchor="middle" class="lbl">PATCHER CRASH-FREE</text>
     </g>
 
     <!-- Bottom Footer -->
-    <text x="460" y="245" text-anchor="middle" class="foot">711 ANDROID MODELS · 1.3M+ SIGNALS · 100% ORGANIC · CLICK TO OPEN INTERACTIVE SHOWCASE</text>
+    <text x="460" y="245" text-anchor="middle" class="foot">765 ANDROID MODELS · 1.6M+ SIGNALS · NO PAID ADS · READ JAN 1, 2027</text>
   </g>
 </svg>

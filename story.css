@@ -82,3 +82,8 @@ body[data-mode='showcase'] .nums dd, .hero-title, .section-title, .cta-title, .m
   .section-head { scale: calc(0.86 + 0.14 * var(--q, 1)); translate: 0 calc((1 - var(--q, 1)) * 70px); opacity: calc(0.15 + 0.85 * var(--q, 1)); }
   .reveal { translate: 0 calc((1 - var(--q, 1)) * var(--far, 70px)); }
 }
+
+/* Engineering impact cards */
+.feats { align-items: stretch; } .feat { display: flex; flex-direction: column; } .feat > p { margin: 10px 0 22px; font-size: 1.04rem; line-height: 1.6; color: var(--text-secondary); }
+.feat-tag { margin-bottom: 10px; font: 600 0.95rem var(--font-body); color: #a8ff1e; }
+.feat-out { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-subtle); } .feat-out strong { display: block; font: 800 clamp(1.6rem, 3vw, 2.3rem)/1.15 var(--font-display); color: #fff; } .feat-out span { display: block; margin-top: 4px; color: var(--text-secondary); }

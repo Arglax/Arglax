@@ -2,11 +2,11 @@
 (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), clamp = v => Math.min(1, Math.max(0, v));
   const SPEC = {
-    views: { color: '#00e5ff', unit: 'views', notes: [[0, '20,843 views the week v3.7 came out', 'l'], [5, 'November: no new config version'], [11, 'v3.8 is out', 'r']] },
-    downs: { color: '#a8ff1e', unit: 'downloads', notes: [[4, 'October alone: 13,866', 'c'], [6, '42,288', 'r']] },
-    stars: { color: '#00e5ff', unit: 'stars', every: 6, notes: [[6, '31 after half a year', 'r'], [13, 'July: 24 new stars', 'r'], [18, '194', 'r']] },
+    views: { color: '#00e5ff', unit: 'views', notes: [[0, '20,843 views the week v3.7 came out', 'l'], [5, 'November: no new config version'], [12, '15,254 views after 4.0', 'r']] },
+    downs: { color: '#a8ff1e', unit: 'downloads', notes: [[4, 'October alone: 13,879', 'c'], [6, '45,895', 'r']] },
+    stars: { color: '#00e5ff', unit: 'stars', every: 6, notes: [[6, '31 after half a year', 'r'], [13, 'July: 24 new stars', 'r'], [18, '195', 'r']] },
     builds: { color: '#a8ff1e', unit: 'releases', bars: true, notes: [[2, 'First busy month'], [7, 'Busiest yet']] },
-    hours: { id: 'hours-plot', color: '#ff7a9c', unit: 'hours', every: 3, notes: [[6, '15,317 hours after 18 days', 'r'], [12, '45,939', 'r']] }
+    hours: { id: 'hours-plot', color: '#ff7a9c', unit: 'hours', every: 3, notes: [[5, '18,382 hours after 21 days', 'r'], [11, '62,301', 'r']] }
   };
   const short = v => v >= 1000 ? (v / 1000).toFixed(v % 1000 && v < 10000 ? 1 : 0) + 'K' : String(Math.round(v));
   const nice = m => { const p = 10 ** Math.floor(Math.log10(m)); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(k => k * p).find(v => v >= m); };

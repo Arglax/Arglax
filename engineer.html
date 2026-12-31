@@ -30,7 +30,7 @@
         </a>
 
         <div class="hud-controls">
-          <span class="live-pill">Updated Dec 23, 2026</span>
+          <span class="live-pill">Updated Jan 1, 2027</span>
           <nav class="mode-switch desktop-mode" aria-label="View edition">
             <a href="impact.html" class="mode-btn">IMPACT</a>
             <a href="engineer.html" class="mode-btn active">ENGINEER</a>
@@ -44,9 +44,9 @@
 
         <nav class="nav-drawer" id="nav-drawer" aria-label="Page sections">
           <div class="nav-drawer-label">Jump to section</div>
-          <ul class="nav-drawer-list"><li><a href="#overview">Start</a></li><li><a href="#timeline">Releases</a></li><li><a href="#hours">Running time</a></li><li><a href="#telemetry">Reliability</a></li><li><a href="#hardware">Phones</a></li><li><a href="#arsenal">The parts</a></li><li><a href="#contact">Next: Portfolio</a></li></ul>
+          <ul class="nav-drawer-list"><li><a href="#overview">Start</a></li><li><a href="#impact">Engineering impact</a></li><li><a href="#timeline">Releases</a></li><li><a href="#hours">Running time</a></li><li><a href="#telemetry">Reliability</a></li><li><a href="#hardware">Phones</a></li><li><a href="#arsenal">The parts</a></li><li><a href="#contact">Next: Portfolio</a></li></ul>
           <div class="nav-drawer-footer">
-            <span class="kpi-sub" style="margin:0">Updated Dec 23, 2026</span>
+            <span class="kpi-sub" style="margin:0">Updated Jan 1, 2027</span>
             <div class="mode-switch">
               <a href="impact.html" class="mode-btn">IMPACT</a>
               <a href="engineer.html" class="mode-btn active">ENGINEER</a>
@@ -61,27 +61,36 @@
       <section class="hero" id="overview">
         <div class="container">
           <div class="hero-kicker"><span class="kicker-bar" aria-hidden="true"></span><span>ENGINEER: HOW IT IS BUILT</span></div>
-          <h1 class="hero-title">PRODUCTION-GRADE MOBILE ARCHITECTURE</h1>
-          <p class="hero-lead">Kotlin, C#, Python and Rust, running on phones from 3 GB to 32 GB. This page follows the work: how it ships, how long it runs, and how well it holds up.</p>
+          <h1 class="hero-title">7 YEARS RUN IN 45 DAYS</h1>
+          <p class="hero-lead">That is every running copy of MVS added together: 62,301 hours. One engineer builds it all, in Kotlin, C#, Python and Rust, for phones from 3 GB to 32 GB. Here is how it ships, how long it runs, and how well it holds up.</p>
           <div class="hero-kpis">
             <div class="blade-wrap tilt-card reveal"><div class="blade-laser"><div class="blade-inner kpi-card-body">
               <div class="kpi-tag"><span>GITHUB</span><span>9 LANGUAGES</span></div>
-              <div class="kpi-value"><span class="counter" data-target="67">67</span></div>
-              <div class="kpi-label">Public releases</div><div class="kpi-sub">17 of them in December</div></div></div></div>
+              <div class="kpi-value"><span class="counter" data-target="71">71</span></div>
+              <div class="kpi-label">Public releases</div><div class="kpi-sub">21 of them in December</div></div></div></div>
             <div class="blade-wrap tilt-card reveal"><div class="blade-laser"><div class="blade-inner kpi-card-body">
               <div class="kpi-tag"><span>GITHUB</span><span>19 MONTHS</span></div>
-              <div class="kpi-value"><span class="counter" data-target="1009">1,009</span></div>
+              <div class="kpi-value"><span class="counter" data-target="1045">1,045</span></div>
               <div class="kpi-label">Public commits</div><div class="kpi-sub">Across all public projects</div></div></div></div>
             <div class="blade-wrap tilt-card reveal"><div class="blade-laser crimson-laser"><div class="blade-inner kpi-card-body">
-              <div class="kpi-tag"><span>MVS</span><span>37 DAYS</span></div>
-              <div class="kpi-value"><span class="counter" data-target="45939">45,939</span><span class="unit">hrs</span></div>
-              <div class="kpi-label">Running time</div><div class="kpi-sub">Every running copy, added up</div></div></div></div>
+              <div class="kpi-tag"><span>MVS</span><span>45 DAYS</span></div>
+              <div class="kpi-value"><span class="counter" data-target="62301">62,301</span><span class="unit">hrs</span></div>
+              <div class="kpi-label">Running time</div><div class="kpi-sub">Nov 17 to Dec 31, all copies</div></div></div></div>
             <div class="blade-wrap tilt-card reveal"><div class="blade-laser"><div class="blade-inner kpi-card-body">
-              <div class="kpi-tag"><span>CONFIG PATCHER</span><span>14,918 SESSIONS</span></div>
-              <div class="kpi-value">99.75%</div>
+              <div class="kpi-tag"><span>CONFIG PATCHER</span><span>18,298 SESSIONS</span></div>
+              <div class="kpi-value">99.69%</div>
               <div class="kpi-label">Sessions without a crash</div><div class="kpi-sub">From counted installs</div></div></div></div>
           </div>
           <p class="seen reveal"><b>Measured on real phones, not in a lab.</b> Running time, crashes and memory come from installs that send anonymous usage data. Phones that don't send any are not in these numbers. <a href="impact.html#uncounted">How many is that?</a></p>
+        </div>
+      </section>
+
+      <div class="bridge" data-color="#00e5ff"><canvas aria-hidden="true"></canvas><p>Every number here has work behind it.</p></div>
+
+      <section class="section" id="impact">
+        <div class="container">
+          <div class="section-head"><h2 class="section-title">Engineering impact</h2><p class="section-note">Six kinds of work, and what each one led to.</p></div>
+          <div class="charts-grid feats"><article class="blade-panel fig feat reveal"><span class="feat-tag">Android</span><h3 class="fig-title">A desktop client, rebuilt for the phone</h3><p>MVS brings a C# desktop client to Android and keeps several accounts running at once, even with the screen off. 275 installs have run more than one.</p><div class="feat-out"><strong>62,301 hours</strong><span>of running time in 45 days</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Emulator and performance</span><h3 class="fig-title">A Flash engine that skips what you never see</h3><p>My fork of Ruffle, written in Rust, draws less, frees memory sooner and powers both MVS and DreamQuest.</p><div class="feat-out"><strong>55 to 57 FPS</strong><span>in a full room of 10 players on a Poco X6 Pro, Dec 25, 2026</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Unreal Engine</span><h3 class="fig-title">Seven presets rebuilt for a new game version</h3><p>Wuthering Waves 4.0 changed how the world loads. I rebuilt every preset, ran each one on a real phone, and shipped a longer loading range found with the community.</p><div class="feat-out"><strong>3,117 downloads</strong><span>of the 4.0 configs in ten days</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Telemetry</span><h3 class="fig-title">My own pipeline, from the phone to the chart</h3><p>Apps send anonymous counts, database rules refuse malformed data, and Python turns the rest into dashboards. A daily job also saves the GitHub traffic that GitHub deletes after 14 days.</p><div class="feat-out"><strong>1,628,151 signals</strong><span>logged across 30,248 sessions</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Release engineering</span><h3 class="fig-title">Fix it, ship it, repeat</h3><p>Signed builds, plain release notes and update notices inside the app. MVS, the WuWa configs, Config Patcher and the solar app all shipped on December 31.</p><div class="feat-out"><strong>21 releases</strong><span>in December 2026</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Reliability</span><h3 class="fig-title">Patching a game without breaking it</h3><p>Config Patcher edits game files without root, on 670 phone models. Crashes are counted from real sessions, so the next fix goes where it is needed.</p><div class="feat-out"><strong>99.69%</strong><span>of 18,298 sessions had no crash</span></div></article></div>
         </div>
       </section>
 
@@ -91,17 +100,17 @@
         <div class="container">
           <div class="section-head"><h2 class="section-title">It ships in small steps</h2><p class="section-note">Fix one thing, release it, listen, repeat.</p></div>
           <figure class="blade-panel fig reveal">
-            <figcaption><h3 class="fig-title">17 releases in December, the busiest month so far</h3><p>Public releases per month. The first two stand alone, then the pace picks up in July 2026.</p></figcaption>
-            <div class="plot" id="builds" role="img" aria-label="17 releases in December, the busiest month so far"></div>
-            <details><summary>See the numbers</summary><table><tr><th scope="col">Month</th><th scope="col">Releases</th></tr><tr><th scope="row">Dec 25</th><td>1</td></tr><tr><th scope="row">Jun 26</th><td>1</td></tr><tr><th scope="row">Jul 26</th><td>14</td></tr><tr><th scope="row">Aug 26</th><td>7</td></tr><tr><th scope="row">Sep 26</th><td>6</td></tr><tr><th scope="row">Oct 26</th><td>11</td></tr><tr><th scope="row">Nov 26</th><td>10</td></tr><tr><th scope="row">Dec 26</th><td>17</td></tr></table></details>
+            <figcaption><h3 class="fig-title">21 releases in December, the busiest month so far</h3><p>Public releases per month. The first two stand alone, then the pace picks up in July 2026. Four releases went out on December 31 alone.</p></figcaption>
+            <div class="plot" id="builds" role="img" aria-label="21 releases in December, the busiest month so far"></div>
+            <details><summary>See the numbers</summary><table><tr><th scope="col">Month</th><th scope="col">Releases</th></tr><tr><th scope="row">Dec 25</th><td>1</td></tr><tr><th scope="row">Jun 26</th><td>1</td></tr><tr><th scope="row">Jul 26</th><td>14</td></tr><tr><th scope="row">Aug 26</th><td>7</td></tr><tr><th scope="row">Sep 26</th><td>6</td></tr><tr><th scope="row">Oct 26</th><td>11</td></tr><tr><th scope="row">Nov 26</th><td>10</td></tr><tr><th scope="row">Dec 26</th><td>21</td></tr></table></details>
           </figure><div class="timeline-shell"><div class="tl-filter-bar reveal">
               <div class="tl-filters" role="group" aria-label="Filter timeline milestones">
-                <button type="button" class="tl-filter-btn active" data-tl-filter="all">All Milestones (7)</button>
+                <button type="button" class="tl-filter-btn active" data-tl-filter="all">All Milestones (8)</button>
                 <button type="button" class="tl-filter-btn" data-tl-filter="wuwa">WuWa Suite</button>
                 <button type="button" class="tl-filter-btn" data-tl-filter="engines">MVS &amp; DreamQuest</button>
                 <button type="button" class="tl-filter-btn" data-tl-filter="infra">Archive &amp; Telemetry</button>
               </div>
-              <span class="tl-count" id="tl-count">Showing 7 verified milestones</span>
+              <span class="tl-count" id="tl-count">Showing 8 verified milestones</span>
             </div>
 
             <div class="tl-grid reveal">
@@ -126,34 +135,34 @@
         <div class="container">
           <div class="section-head"><h2 class="section-title">Then it runs. For a long time</h2><p class="section-note">MVS is made to stay on for hours, so running time is its hardest test.</p></div>
           <figure class="blade-panel fig reveal">
-            <figcaption><h3 class="fig-title">More than five years of running, in 37 days</h3><p>Hours from every MVS copy added together. The first 18 days made 15,317 hours. The next 18 made twice that.</p></figcaption>
-            <div class="plot" id="hours-plot" role="img" aria-label="More than five years of running, in 37 days"></div>
-            <details><summary>See the numbers</summary><table><tr><th scope="col">Up to</th><th scope="col">Hours so far</th></tr><tr><th scope="row">Nov 17</th><td>13</td></tr><tr><th scope="row">Nov 20</th><td>1,508</td></tr><tr><th scope="row">Nov 23</th><td>3,549</td></tr><tr><th scope="row">Nov 26</th><td>5,848</td></tr><tr><th scope="row">Nov 29</th><td>7,942</td></tr><tr><th scope="row">Dec 02</th><td>11,333</td></tr><tr><th scope="row">Dec 05</th><td>15,317</td></tr><tr><th scope="row">Dec 08</th><td>20,186</td></tr><tr><th scope="row">Dec 11</th><td>24,999</td></tr><tr><th scope="row">Dec 14</th><td>30,004</td></tr><tr><th scope="row">Dec 17</th><td>35,447</td></tr><tr><th scope="row">Dec 20</th><td>40,944</td></tr><tr><th scope="row">Dec 23</th><td>45,939</td></tr></table></details>
+            <figcaption><h3 class="fig-title">More than seven years of running, in 45 days</h3><p>Hours from every MVS copy added together, so a phone with three accounts open counts three times. December alone added 53,289 hours.</p></figcaption>
+            <div class="plot" id="hours-plot" role="img" aria-label="More than seven years of running, in 45 days"></div>
+            <details><summary>See the numbers</summary><table><tr><th scope="col">Up to</th><th scope="col">Hours so far</th></tr><tr><th scope="row">Nov 17</th><td>13</td></tr><tr><th scope="row">Nov 21</th><td>2,165</td></tr><tr><th scope="row">Nov 25</th><td>5,202</td></tr><tr><th scope="row">Nov 29</th><td>7,942</td></tr><tr><th scope="row">Dec 03</th><td>12,610</td></tr><tr><th scope="row">Dec 07</th><td>18,382</td></tr><tr><th scope="row">Dec 11</th><td>25,002</td></tr><tr><th scope="row">Dec 15</th><td>31,900</td></tr><tr><th scope="row">Dec 19</th><td>39,085</td></tr><tr><th scope="row">Dec 23</th><td>46,768</td></tr><tr><th scope="row">Dec 27</th><td>54,818</td></tr><tr><th scope="row">Dec 31</th><td>62,301</td></tr></table></details>
           </figure><div class="open-hours-band reveal">
             <div class="open-stat crimson">
-              <div class="open-stat-val">45,939 hrs</div>
+              <div class="open-stat-val">62,301 hrs</div>
               <div class="open-stat-lbl">Total Engine Runtime</div>
               <div class="open-stat-sub">MVS, every running client</div>
             </div>
             <div class="open-stat">
-              <div class="open-stat-val">20,459.6 hrs</div>
+              <div class="open-stat-val">26,525.8 hrs</div>
               <div class="open-stat-lbl">Automated Execution</div>
               <div class="open-stat-sub">Sustained background runs</div>
             </div>
             <div class="open-stat volt">
-              <div class="open-stat-val">10,187.7 hrs</div>
+              <div class="open-stat-val">13,054.8 hrs</div>
               <div class="open-stat-lbl">Active Foreground</div>
               <div class="open-stat-sub">Verified interactive sessions</div>
             </div>
             <div class="open-stat">
-              <div class="open-stat-val">5,330.6 hrs</div>
+              <div class="open-stat-val">6,840.7 hrs</div>
               <div class="open-stat-lbl">In-Engine Page Time</div>
               <div class="open-stat-sub">Live client engagement</div>
             </div>
             <div class="open-stat volt">
-              <div class="open-stat-val">159.9 min/d</div>
+              <div class="open-stat-val">158.5 min/d</div>
               <div class="open-stat-lbl">7-Day Avg Per User</div>
-              <div class="open-stat-sub">67.5 min avg session</div>
+              <div class="open-stat-sub">68.2 min avg session</div>
             </div>
           </div>
         </div>
@@ -165,16 +174,16 @@
         <div class="container">
           <div class="section-head"><h2 class="section-title">And it has to hold up</h2><p class="section-note">Long runs only count if nothing breaks and the phone can still breathe.</p></div>
           <div class="gauges-grid">
-            <div class="gauge-card reveal" data-gauge="99.75">
+            <div class="gauge-card reveal" data-gauge="99.69">
               <div class="gauge-ring-wrap">
                 <svg class="gauge-svg" viewBox="0 0 120 120">
                   <circle class="gauge-track" cx="60" cy="60" r="50"></circle>
                   <circle class="gauge-fill" cx="60" cy="60" r="50" stroke="url(#gradCyan)"></circle>
                 </svg>
-                <div class="gauge-center">99.75%</div>
+                <div class="gauge-center">99.69%</div>
               </div>
               <div class="gauge-title">Sessions without a crash</div>
-              <div class="gauge-sub">37 crashes in 14,918 Config Patcher sessions</div>
+              <div class="gauge-sub">56 crashes in 18,298 Config Patcher sessions</div>
             </div>
 
             <div class="gauge-card reveal" data-gauge="100">
@@ -189,32 +198,32 @@
               <div class="gauge-sub">It points out risky game settings</div>
             </div>
 
-            <div class="gauge-card reveal" data-gauge="92.6">
+            <div class="gauge-card reveal" data-gauge="92.8">
               <div class="gauge-ring-wrap">
                 <svg class="gauge-svg" viewBox="0 0 120 120">
                   <circle class="gauge-track" cx="60" cy="60" r="50"></circle>
                   <circle class="gauge-fill" cx="60" cy="60" r="50" stroke="url(#gradCyan)"></circle>
                 </svg>
-                <div class="gauge-center">92.6%</div>
+                <div class="gauge-center">92.8%</div>
               </div>
               <div class="gauge-title">Have the game installed</div>
               <div class="gauge-sub">So the patcher is on the right phones</div>
             </div>
 
-            <div class="gauge-card reveal" data-gauge="72.9">
+            <div class="gauge-card reveal" data-gauge="72.0">
               <div class="gauge-ring-wrap">
                 <svg class="gauge-svg" viewBox="0 0 120 120">
                   <circle class="gauge-track" cx="60" cy="60" r="50"></circle>
                   <circle class="gauge-fill" cx="60" cy="60" r="50" stroke="url(#gradVolt)"></circle>
                 </svg>
-                <div class="gauge-center">72.9%</div>
+                <div class="gauge-center">72.0%</div>
               </div>
               <div class="gauge-title">Memory left free</div>
-              <div class="gauge-sub">MVS uses 1.94 GB of 8.10 GB on average</div>
+              <div class="gauge-sub">MVS uses 1.97 GB of 8.01 GB on average</div>
             </div>
           </div>
 
-          <div class="telemetry-strip reveal"><div class="t-chip"><span class="t-chip-lbl">Usage signals logged</span><span class="t-chip-val">1,316,672</span></div><div class="t-chip"><span class="t-chip-lbl">Sessions logged</span><span class="t-chip-val">24,393</span></div><div class="t-chip"><span class="t-chip-lbl">Map loads in MVS</span><span class="t-chip-val">335,236</span></div><div class="t-chip"><span class="t-chip-lbl">Average map load</span><span class="t-chip-val">1.6 s</span></div></div>
+          <div class="telemetry-strip reveal"><div class="t-chip"><span class="t-chip-lbl">Usage signals logged</span><span class="t-chip-val">1,628,151</span></div><div class="t-chip"><span class="t-chip-lbl">Sessions logged</span><span class="t-chip-val">30,248</span></div><div class="t-chip"><span class="t-chip-lbl">Map loads in MVS</span><span class="t-chip-val">395,436</span></div><div class="t-chip"><span class="t-chip-lbl">Hours of frame rate measured</span><span class="t-chip-val">10,251</span></div></div>
         </div>
       </section>
 
@@ -222,31 +231,31 @@
 
       <section class="section" id="hardware">
         <div class="container">
-          <div class="section-head"><h2 class="section-title">On whatever phone people own</h2><p class="section-note">711 Android models and 144 chipsets, from budget phones to flagships.</p></div>
+          <div class="section-head"><h2 class="section-title">On whatever phone people own</h2><p class="section-note">765 Android models and 148 chipsets, from budget phones to flagships.</p></div>
           <figure class="blade-panel fig reveal"><figcaption><h3 class="fig-title">Xiaomi and POCO lead, but no brand is most of it</h3><p>Phone brands among Config Patcher installs. That mix is why nothing here is tuned for just one phone.</p></figcaption><div class="bar-list" id="oem-bars"></div>
 
               <div class="sub-block">
                 <div class="sub-block-title">Memory: most have 8 or 12 GB, a few have only 3</div>
                 <div class="pill-spectrum">
-                  <span class="spec-pill">8 GB <strong>768</strong></span>
-                  <span class="spec-pill">12 GB <strong>592</strong></span>
-                  <span class="spec-pill">16 GB <strong>106</strong></span>
-                  <span class="spec-pill">6 GB <strong>84</strong></span>
-                  <span class="spec-pill">4 GB <strong>64</strong></span>
-                  <span class="spec-pill">3 GB <strong>13</strong></span>
+                  <span class="spec-pill">8 GB <strong>877</strong></span>
+                  <span class="spec-pill">12 GB <strong>708</strong></span>
+                  <span class="spec-pill">16 GB <strong>124</strong></span>
+                  <span class="spec-pill">6 GB <strong>105</strong></span>
+                  <span class="spec-pill">4 GB <strong>78</strong></span>
+                  <span class="spec-pill">3 GB <strong>16</strong></span>
                   <span class="spec-pill">24 GB <strong>5</strong></span>
                   <span class="spec-pill">32 GB <strong>3</strong></span>
                 </div>
               </div>
 
               <div class="sub-block">
-                <div class="sub-block-title">Android versions: over half are on 16 or 17</div>
+                <div class="sub-block-title">Android versions: about two in three are on 16 or 17</div>
                 <div class="pill-spectrum">
-                  <span class="spec-pill">Android 16 <strong>621</strong></span>
-                  <span class="spec-pill">Android 17 <strong>282</strong></span>
-                  <span class="spec-pill">Android 15 <strong>177</strong></span>
-                  <span class="spec-pill">Android 13 <strong>144</strong></span>
-                  <span class="spec-pill">Android 14 <strong>114</strong></span>
+                  <span class="spec-pill">Android 16 <strong>704</strong></span>
+                  <span class="spec-pill">Android 17 <strong>397</strong></span>
+                  <span class="spec-pill">Android 15 <strong>202</strong></span>
+                  <span class="spec-pill">Android 13 <strong>164</strong></span>
+                  <span class="spec-pill">Android 14 <strong>140</strong></span>
                 </div>
               </div></figure>
         </div>
@@ -263,17 +272,17 @@
                 <div class="blade-inner product-body">
                   <div class="product-top">
                     <span class="product-cat">FLAGSHIP OPTIMIZATION SUITE</span>
-                    <span class="product-badge">v2.1.3 LATEST</span>
+                    <span class="product-badge">v2.1.4 LATEST</span>
                   </div>
                   <h3 class="product-name">WuWa Mobile Config &amp; Patcher</h3>
-                  <p class="product-desc">A Kotlin app that patches the game without root, fed by Python scripts that build each preset. It warns about settings the game is known to flag.</p>
-                  <div class="product-metrics"><div><div class="pm-val">99.75%</div><div class="pm-lbl">No-crash sessions</div></div><div><div class="pm-val">10,858</div><div class="pm-lbl">Patches applied</div></div><div><div class="pm-val">144</div><div class="pm-lbl">Chipsets</div></div></div>
+                  <p class="product-desc">A Kotlin app that patches the game without root, fed by Python scripts that build each preset. It warns about settings the game is known to flag, and Auto Affinity picks the right processor cores for the chip.</p>
+                  <div class="product-metrics"><div><div class="pm-val">99.69%</div><div class="pm-lbl">No-crash sessions</div></div><div><div class="pm-val">13,501</div><div class="pm-lbl">Patches applied</div></div><div><div class="pm-val">148</div><div class="pm-lbl">Chipsets</div></div></div>
                   <div class="tech-tags">
                     <span class="tech-tag">Kotlin</span>
                     <span class="tech-tag">Python</span>
                     <span class="tech-tag">Non-Root Access</span>
-                    <span class="tech-tag">1,635 Devices</span>
-                    <span class="tech-tag">82 Countries</span>
+                    <span class="tech-tag">1,916 Installs</span>
+                    <span class="tech-tag">86 Countries</span>
                   </div>
                 </div>
               </div>
@@ -284,14 +293,14 @@
                 <div class="blade-inner product-body">
                   <div class="product-top">
                     <span class="product-cat">ANDROID AUTOMATION ENGINE</span>
-                    <span class="product-badge">37 DAYS LIVE</span>
+                    <span class="product-badge">45 DAYS LIVE</span>
                   </div>
                   <h3 class="product-name">MoVibeSkua (MVS)</h3>
-                  <p class="product-desc">The C# bot client ported to Android. 29% of installs run several accounts at once.</p>
-                  <div class="product-metrics"><div><div class="pm-val">335,236</div><div class="pm-lbl">Map loads</div></div><div><div class="pm-val">1.6 s</div><div class="pm-lbl">Average load</div></div><div><div class="pm-val">27.1%</div><div class="pm-lbl">Memory used</div></div></div>
+                  <p class="product-desc">The C# bot client ported to Android. 28% of installs have run several accounts at once.</p>
+                  <div class="product-metrics"><div><div class="pm-val">395,436</div><div class="pm-lbl">Map loads</div></div><div><div class="pm-val">26,525</div><div class="pm-lbl">Hours automated</div></div><div><div class="pm-val">28.0%</div><div class="pm-lbl">Memory used</div></div></div>
                   <div class="tech-tags">
                     <span class="tech-tag">C# / .NET</span>
-                    <span class="tech-tag">317 WAU</span>
+                    <span class="tech-tag">329 WAU</span>
                     <span class="tech-tag">Up to 7 Accounts</span>
                   </div>
                 </div>
@@ -321,11 +330,11 @@
                 <div class="blade-inner product-body">
                   <div class="product-top">
                     <span class="product-cat">MOBILE ENGINE PORT</span>
-                    <span class="product-badge">30.1 FPS MQ</span>
+                    <span class="product-badge">29.1 FPS MQ</span>
                   </div>
                   <h3 class="product-name">DreamQuest (DQ)</h3>
                   <p class="product-desc">A Flash player written in Rust, compiled to WebAssembly and wrapped for Android.</p>
-                  <div class="product-metrics"><div><div class="pm-val">30.1</div><div class="pm-lbl">FPS in MechQuest</div></div><div><div class="pm-val">6.1%</div><div class="pm-lbl">Memory used</div></div><div><div class="pm-val">Rust</div><div class="pm-lbl">Built with</div></div></div>
+                  <div class="product-metrics"><div><div class="pm-val">29.1</div><div class="pm-lbl">FPS in MechQuest</div></div><div><div class="pm-val">7.1%</div><div class="pm-lbl">Memory used</div></div><div><div class="pm-val">Rust</div><div class="pm-lbl">Built with</div></div></div>
                   <div class="tech-tags">
                     <span class="tech-tag">Rust</span>
                     <span class="tech-tag">WASM</span>
@@ -344,7 +353,7 @@
                   </div>
                   <h3 class="product-name">ArgSense &amp; Creator Suite</h3>
                   <p class="product-desc">One dashboard that collects the anonymous counts from every app, so fixes follow real problems.</p>
-                  <div class="product-metrics"><div><div class="pm-val">1.3M+</div><div class="pm-lbl">Signals</div></div><div><div class="pm-val">24,393</div><div class="pm-lbl">Sessions</div></div><div><div class="pm-val">Python</div><div class="pm-lbl">Built with</div></div></div>
+                  <div class="product-metrics"><div><div class="pm-val">1.6M+</div><div class="pm-lbl">Signals</div></div><div><div class="pm-val">30,248</div><div class="pm-lbl">Sessions</div></div><div><div class="pm-val">Python</div><div class="pm-lbl">Built with</div></div></div>
                   <div class="tech-tags">
                     <span class="tech-tag">Python</span>
                     <span class="tech-tag">Kotlin</span>
@@ -362,7 +371,7 @@
           <canvas aria-hidden="true"></canvas>
           <p class="hand-now">You have seen who it reached and how it works.</p>
           <a class="hand-next" href="portfolio.html"><span>Next</span><b>My portfolio</b><em>Play with every project yourself.</em><i class="hand-go"><u></u></i><small>Keep scrolling to open the portfolio, or tap here</small></a>
-          <p class="hand-foot"><a href="mailto:arglaxgaming.official@gmail.com">arglaxgaming.official@gmail.com</a><a href="https://github.com/Arglax" target="_blank" rel="noopener noreferrer">GitHub</a><span>&copy; 2026 Arglax. Updated Dec 23, 2026</span></p>
+          <p class="hand-foot"><a href="mailto:arglaxgaming.official@gmail.com">arglaxgaming.official@gmail.com</a><a href="https://github.com/Arglax" target="_blank" rel="noopener noreferrer">GitHub</a><span>&copy; 2027 Arglax. Updated Jan 1, 2027</span></p>
         </div>
       </section>
     </main>
@@ -448,28 +457,28 @@
       }
 
       const countries = [
-        { name: 'Philippines (PH)', count: 741 },
-        { name: 'Indonesia (ID)', count: 380 },
-        { name: 'United States (US)', count: 224 },
-        { name: 'Brazil (BR)', count: 198 },
-        { name: 'Vietnam (VN)', count: 151 },
-        { name: 'India (IN)', count: 124 },
-        { name: 'Malaysia (MY)', count: 94 },
-        { name: 'Thailand (TH)', count: 36 },
-        { name: 'China (CN)', count: 33 },
-        { name: 'Bangladesh (BD)', count: 28 }
+        { name: 'Philippines (PH)', count: 880 },
+        { name: 'Indonesia (ID)', count: 459 },
+        { name: 'United States (US)', count: 263 },
+        { name: 'Brazil (BR)', count: 231 },
+        { name: 'Vietnam (VN)', count: 168 },
+        { name: 'India (IN)', count: 144 },
+        { name: 'Malaysia (MY)', count: 121 },
+        { name: 'Thailand (TH)', count: 48 },
+        { name: 'China (CN)', count: 38 },
+        { name: 'Bangladesh (BD)', count: 33 }
       ];
       const oems = [
-        { name: 'Xiaomi / POCO', count: 495 },
-        { name: 'Samsung', count: 177 },
-        { name: 'Infinix', count: 164 },
-        { name: 'vivo', count: 106 },
-        { name: 'TECNO', count: 75 },
-        { name: 'realme', count: 50 },
-        { name: 'OnePlus', count: 50 },
-        { name: 'HONOR', count: 48 },
-        { name: 'Lenovo', count: 43 },
-        { name: 'Nubia / RedMagic', count: 37 }
+        { name: 'Xiaomi / POCO', count: 587 },
+        { name: 'Samsung', count: 218 },
+        { name: 'Infinix', count: 186 },
+        { name: 'vivo', count: 125 },
+        { name: 'TECNO', count: 99 },
+        { name: 'HONOR', count: 67 },
+        { name: 'OnePlus', count: 61 },
+        { name: 'realme', count: 60 },
+        { name: 'Lenovo', count: 49 },
+        { name: 'Nubia / RedMagic', count: 43 }
       ];
 
       function renderBars(containerId, items, volt) {
@@ -495,28 +504,28 @@
         { label: 'Oct 21', v: 4841 },
         { label: 'Oct 28', v: 5830 },
         { label: 'Nov 04', v: 4753 },
-        { label: 'Nov 11', v: 6301 },
+        { label: 'Nov 11', v: 6297 },
         { label: 'Nov 18', v: 6647 },
         { label: 'Nov 25', v: 5330 },
         { label: 'Dec 02', v: 4906 },
         { label: 'Dec 09', v: 5761 },
-        { label: 'Dec 16', v: 8440 }
+        { label: 'Dec 16', v: 8415 },
+        { label: 'Dec 23', v: 15254 }
       ];
 
       const mvsHours = [
         { label: 'Nov 17', v: 13.4 },
-        { label: 'Nov 20', v: 1508.5 },
-        { label: 'Nov 23', v: 3548.9 },
-        { label: 'Nov 26', v: 5847.7 },
+        { label: 'Nov 21', v: 2164.8 },
+        { label: 'Nov 25', v: 5201.9 },
         { label: 'Nov 29', v: 7942.2 },
-        { label: 'Dec 02', v: 11332.7 },
-        { label: 'Dec 05', v: 15317.0 },
-        { label: 'Dec 08', v: 20185.8 },
-        { label: 'Dec 11', v: 24999.1 },
-        { label: 'Dec 14', v: 30003.7 },
-        { label: 'Dec 17', v: 35446.6 },
-        { label: 'Dec 20', v: 40944.0 },
-        { label: 'Dec 23', v: 45939.0 }
+        { label: 'Dec 03', v: 12610.1 },
+        { label: 'Dec 07', v: 18381.6 },
+        { label: 'Dec 11', v: 25001.6 },
+        { label: 'Dec 15', v: 31900.5 },
+        { label: 'Dec 19', v: 39085.2 },
+        { label: 'Dec 23', v: 46768.0 },
+        { label: 'Dec 27', v: 54818.1 },
+        { label: 'Dec 31', v: 62301.4 }
       ];
 
       function buildAreaChart(svgId, wrapId, tooltipId, data, color, unit) {
@@ -588,27 +597,27 @@
             { label: 'Jun 26', v: 112, delta: '+20' },{ label: 'Jul 26', v: 136, delta: '+24' },
             { label: 'Aug 26', v: 150, delta: '+14' },{ label: 'Sep 26', v: 163, delta: '+13' },
             { label: 'Oct 26', v: 175, delta: '+12' },{ label: 'Nov 26', v: 185, delta: '+10' },
-            { label: 'Dec 26', v: 194, delta: '+9' }
+            { label: 'Dec 26', v: 195, delta: '+10' }
           ]
         },
         downloads: {
-          title: 'Cumulative Release Asset Downloads (67 Builds)',
+          title: 'Cumulative Release Asset Downloads (71 Builds)',
           sub: 'Permanent GitHub Releases API download counts grouped by release month · Dec 2025 – Dec 2026',
           color: '#a8ff1e',
           unit: ' DLs',
           data: [
             { label: 'Dec 25', v: 0, delta: '1 build' },
             { label: 'Jun 26', v: 733, delta: '+733' },
-            { label: 'Jul 26', v: 7095, delta: '+6,362' },
-            { label: 'Aug 26', v: 12805, delta: '+5,710' },
-            { label: 'Sep 26', v: 22305, delta: '+9,500' },
-            { label: 'Oct 26', v: 36171, delta: '+13,866' },
-            { label: 'Nov 26', v: 37219, delta: '+1,048' },
-            { label: 'Dec 26', v: 42288, delta: '+5,069' }
+            { label: 'Jul 26', v: 7108, delta: '+6,375' },
+            { label: 'Aug 26', v: 12898, delta: '+5,790' },
+            { label: 'Sep 26', v: 22402, delta: '+9,504' },
+            { label: 'Oct 26', v: 36281, delta: '+13,879' },
+            { label: 'Nov 26', v: 37330, delta: '+1,049' },
+            { label: 'Dec 26', v: 45895, delta: '+8,565' }
           ]
         },
         releases: {
-          title: 'Monthly Release Cadence (67 Public Builds Shipped)',
+          title: 'Monthly Release Cadence (71 Public Builds Shipped)',
           sub: 'Public GitHub releases shipped per active release month across 9 repositories',
           color: '#ff2a5f',
           unit: ' builds',
@@ -620,7 +629,7 @@
             { label: 'Sep 26', v: 6, delta: 'v3.6.x' },
             { label: 'Oct 26', v: 11, delta: 'v3.7.x' },
             { label: 'Nov 26', v: 10, delta: 'MVS + DQ' },
-            { label: 'Dec 26', v: 17, delta: 'Dec 1–23' }
+            { label: 'Dec 26', v: 21, delta: 'Busiest month' }
           ]
         }
       };
@@ -637,7 +646,7 @@
           engineer: 'Created the Mobile-WuWa-Config repository with Python preset generation templates and UE4/5 CVar profiles for Android GPUs.',
           metrics: [
             { l: 'Repo Created', v: 'Jun 20, 2025' },
-            { l: 'Lifetime Stars', v: '163 ★ · 26 ⑂' }
+            { l: 'Lifetime Stars', v: '164 ★ · 26 ⑂' }
           ],
           tags: ['Mobile-WuWa-Config', 'Python', 'UE4/5']
         },
@@ -663,7 +672,7 @@
           date: 'Jun 6 – Jul 25, 2026',
           source: 'GitHub Releases API',
           title: 'Release Wave & Ecosystem Expansion (+44 Stars)',
-          impact: 'Shipped 15 packaged builds across June–July—including v3-5 (4,840 downloads), WuWaLab (552 DLs), and Custom Metadata Builder (99 DLs)—driving the highest star month (+24 ★ in July).',
+          impact: 'Shipped 15 packaged builds across June–July—including v3-5 (4,840 downloads), WuWaLab (584 DLs), and Custom Metadata Builder (101 DLs)—driving the highest star month (+24 ★ in July).',
           engineer: 'Transitioned from raw repo files to versioned GitHub Releases (14 builds in July alone), adding offline-first Kotlin companion WuWaLab and metadata authoring tools.',
           metrics: [
             { l: 'Jul Peak Velocity', v: '+24 ★ · 14 Builds' },
@@ -678,10 +687,10 @@
           date: 'Aug 24 – 31, 2026',
           source: 'Wayback + GitHub API',
           title: 'WuWa Web Portal & Standalone Patcher Repo',
-          impact: 'Launched browser-based WuWa Portal utilities on arglax.github.io (verified by Wayback Aug 24) and spun out WuWa-Mobile-Config-Patcher (3,472 downloads across 10 releases).',
+          impact: 'Launched browser-based WuWa Portal utilities on arglax.github.io (verified by Wayback Aug 24) and spun out WuWa-Mobile-Config-Patcher (3,866 downloads across 11 releases).',
           engineer: 'Shipped client-side LUT XOR Client.log decryptor and DeviceProfiles generator on GitHub Pages alongside the dedicated Kotlin/Shizuku non-root Patcher repo.',
           metrics: [
-            { l: 'Patcher Releases', v: '3,472 DLs (10 Builds)' },
+            { l: 'Patcher Releases', v: '3,866 DLs (11 Builds)' },
             { l: 'Portal Archived', v: 'Aug 24, 2026' }
           ],
           tags: ['arglax.github.io', 'Kotlin', 'Non-Root Patcher']
@@ -692,12 +701,12 @@
           dot: 'var(--volt-bright)',
           date: 'Sep 2 – Oct 30, 2026',
           source: 'GitHub API + Daily Archive',
-          title: 'Peak Download Surge (23.4K DLs) & Traffic Archiving',
-          impact: 'Delivered 23,366 release downloads across Sep–Oct—led by v3-6-2 (4,310), v3-6-4 (3,982), and v3-7-6 (6,242, single largest release)—while starting daily GitHub traffic archiving on Sep 30.',
-          engineer: 'Deployed automated GitHub Actions traffic archiving (preserving 93,354 views over 84 days) during peak v3.6–v3.7 release throughput.',
+          title: 'Peak Download Surge (23.3K DLs) & Traffic Archiving',
+          impact: 'Delivered 23,383 release downloads across Sep–Oct—led by v3-6-2 (4,310), v3-6-4 (3,982), and v3-7-6 (6,243, single largest release)—while starting daily GitHub traffic archiving on Sep 30.',
+          engineer: 'Deployed automated GitHub Actions traffic archiving (preserving 109,787 views over 92 days) during peak v3.6–v3.7 release throughput.',
           metrics: [
-            { l: 'Top Release (v3-7-6)', v: '6,242 DLs' },
-            { l: 'Sep–Oct Total', v: '23,366 DLs' }
+            { l: 'Top Release (v3-7-6)', v: '6,243 DLs' },
+            { l: 'Sep–Oct Total', v: '23,383 DLs' }
           ],
           tags: ['v3-7-6', 'Daily Archive', 'GitHub Actions']
         },
@@ -708,34 +717,49 @@
           date: 'Nov 15 – 17, 2026',
           source: 'GitHub API + ArgSense',
           title: 'MoVibeSkua (MVS) & DreamQuest (DQ) Launch',
-          impact: 'Expanded beyond Wuthering Waves with two Android engine ports—scaling MoVibeSkua to 1,868 downloads, 138 peak daily users, and 45,939 run hours in 37 days.',
-          engineer: 'Shipped C#/.NET automation client (335,236 map loads, 1.6 s average) and Rust/WASM DreamQuest port (6.1% avg RAM) instrumented via first-party ArgSense telemetry.',
+          impact: 'Expanded beyond Wuthering Waves with two Android engine ports—scaling MoVibeSkua to 2,232 downloads, 147 peak daily users, and 62,301 run hours in 45 days.',
+          engineer: 'Shipped C#/.NET automation client (395,436 map loads, 26,525 automated hours) and Rust/WASM DreamQuest port (7.1% avg RAM) instrumented via first-party ArgSense telemetry.',
           metrics: [
-            { l: 'MVS Runtime', v: '45,939 hrs' },
-            { l: 'DQ Usage', v: '348 Sessions' }
+            { l: 'MVS Runtime', v: '62,301 hrs' },
+            { l: 'DQ Usage', v: '391 Sessions' }
           ],
           tags: ['MoVibeSkua', 'DreamQuest', 'ArgSense']
         },
         {
           id: 't7',
+          cat: 'wuwa',
+          dot: 'var(--volt-bright)',
+          date: 'Dec 31, 2026',
+          source: 'GitHub Releases API',
+          title: 'Four Public Releases in One Day',
+          impact: 'Closed 2026 with MVS 2.5.0, seven Wuthering Waves presets for game version 4.0, Config Patcher 2.1.4 with Auto Affinity, and the first Android release of the solar dashboard.',
+          engineer: 'MVS 2.5.0, WuWa configs 4.0.0b, Config Patcher 2.1.4 and Solar Home 1.0.0 went out on the same day. Every WuWa preset ran on a real phone first.',
+          metrics: [
+            { l: 'Shipped Dec 31', v: '4 Releases' },
+            { l: 'December Total', v: '21 Releases' }
+          ],
+          tags: ['MVS 2.5.0', 'WuWa 4.0', 'Patcher 2.1.4']
+        },
+        {
+          id: 't8',
           cat: 'infra',
           dot: 'var(--cyan)',
-          date: 'Dec 2026',
+          date: 'Jan 1, 2027',
           source: 'GitHub API + ArgSense',
-          title: '19-Month Verified Global Footprint',
-          impact: 'Reached 194 stars, 67 public releases, 42,288 total downloads, and 2,502 tracked installs across 87 countries. Config Patcher sessions are 99.75% crash-free.',
-          engineer: 'Config Patcher held 99.75% crash-free over 14,918 sessions. Installs span 711 Android models and Android 11–17, with 1,316,672 ArgSense signals logged.',
+          title: 'Where It Stands Going Into 2027',
+          impact: 'Reached 195 stars, 71 public releases, 45,895 total downloads, and 2,961 tracked installs across 90 countries and regions. Config Patcher sessions are 99.69% crash-free.',
+          engineer: 'Config Patcher held 99.69% crash-free over 18,298 sessions. Installs span 765 Android models and Android 11–17, with 1,628,151 ArgSense signals logged.',
           metrics: [
-            { l: 'GitHub Verified', v: '194 ★ · 42,288 DLs' },
-            { l: 'Device Coverage', v: '87 Countries · 711 Models' }
+            { l: 'GitHub Verified', v: '195 ★ · 45,895 DLs' },
+            { l: 'Device Coverage', v: '90 Countries · 765 Models' }
           ],
-          tags: ['19-Month Streak', '99.75% Crash-Free', '67 Builds']
+          tags: ['19-Month Streak', '99.69% Crash-Free', '71 Builds']
         }
       ];
 
       let activeTlMetric = 'stars';
       let activeTlFilter = 'all';
-      let activeTlId = 't5';
+      let activeTlId = 't7';
 
       function renderTimelineChart() {
         const s = tlSeries[activeTlMetric];
@@ -1013,7 +1037,7 @@
       }
     })();
   </script>
-  <script>window.PLOTS = {"builds": [["Dec 25", 1], ["Jun 26", 1], ["Jul 26", 14], ["Aug 26", 7], ["Sep 26", 6], ["Oct 26", 11], ["Nov 26", 10], ["Dec 26", 17]], "hours": [["Nov 17", 13.4], ["Nov 20", 1508.5], ["Nov 23", 3548.9], ["Nov 26", 5847.7], ["Nov 29", 7942.2], ["Dec 02", 11332.7], ["Dec 05", 15317.0], ["Dec 08", 20185.8], ["Dec 11", 24999.1], ["Dec 14", 30003.7], ["Dec 17", 35446.6], ["Dec 20", 40944.0], ["Dec 23", 45939.0]]};</script>
+  <script>window.PLOTS = {"builds": [["Dec 25", 1], ["Jun 26", 1], ["Jul 26", 14], ["Aug 26", 7], ["Sep 26", 6], ["Oct 26", 11], ["Nov 26", 10], ["Dec 26", 21]], "hours": [["Nov 17", 13.4], ["Nov 21", 2164.8], ["Nov 25", 5201.9], ["Nov 29", 7942.2], ["Dec 03", 12610.1], ["Dec 07", 18381.6], ["Dec 11", 25001.6], ["Dec 15", 31900.5], ["Dec 19", 39085.2], ["Dec 23", 46768.0], ["Dec 27", 54818.1], ["Dec 31", 62301.4]]};</script>
   <script src="charts.js"></script>
   <script src="story.js"></script>
 </body>
