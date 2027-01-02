@@ -44,7 +44,7 @@
 
         <nav class="nav-drawer" id="nav-drawer" aria-label="Page sections">
           <div class="nav-drawer-label">Jump to section</div>
-          <ul class="nav-drawer-list"><li><a href="#overview">Start</a></li><li><a href="#impact">Engineering impact</a></li><li><a href="#timeline">Releases</a></li><li><a href="#hours">Running time</a></li><li><a href="#telemetry">Reliability</a></li><li><a href="#hardware">Phones</a></li><li><a href="#arsenal">The parts</a></li><li><a href="#contact">Next: Portfolio</a></li></ul>
+          <ul class="nav-drawer-list"><li><a href="#overview">Start</a></li><li><a href="#impact">Engineering impact</a></li><li><a href="#timeline">Releases</a></li><li><a href="#hours">Running time</a></li><li><a href="#telemetry">Reliability</a></li><li><a href="#security">Security review</a></li><li><a href="#hardware">Phones</a></li><li><a href="#arsenal">The parts</a></li><li><a href="#contact">Next: Portfolio</a></li></ul>
           <div class="nav-drawer-footer">
             <span class="kpi-sub" style="margin:0">Updated Jan 1, 2027</span>
             <div class="mode-switch">
@@ -62,7 +62,7 @@
         <div class="container">
           <div class="hero-kicker"><span class="kicker-bar" aria-hidden="true"></span><span>ENGINEER: HOW IT IS BUILT</span></div>
           <h1 class="hero-title">7 YEARS RUN IN 45 DAYS</h1>
-          <p class="hero-lead">That is every running copy of MVS added together: 62,301 hours. One engineer builds it all, in Kotlin, C#, Python and Rust, for phones from 3 GB to 32 GB. Here is how it ships, how long it runs, and how well it holds up.</p>
+          <p class="hero-lead">Every running copy of MVS added together ran 62,301 hours. One engineer builds it all, in Kotlin, C#, Python and Rust, for phones from 3 GB to 32 GB.</p>
           <div class="hero-kpis">
             <div class="blade-wrap tilt-card reveal"><div class="blade-laser"><div class="blade-inner kpi-card-body">
               <div class="kpi-tag"><span>GITHUB</span><span>9 LANGUAGES</span></div>
@@ -89,8 +89,8 @@
 
       <section class="section" id="impact">
         <div class="container">
-          <div class="section-head"><h2 class="section-title">Engineering impact</h2><p class="section-note">Six kinds of work, and what each one led to.</p></div>
-          <div class="charts-grid feats"><article class="blade-panel fig feat reveal"><span class="feat-tag">Android</span><h3 class="fig-title">A desktop client, rebuilt for the phone</h3><p>MVS brings a C# desktop client to Android and keeps several accounts running at once, even with the screen off. 275 installs have run more than one.</p><div class="feat-out"><strong>62,301 hours</strong><span>of running time in 45 days</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Emulator and performance</span><h3 class="fig-title">A Flash engine that skips what you never see</h3><p>My fork of Ruffle, written in Rust, draws less, frees memory sooner and powers both MVS and DreamQuest.</p><div class="feat-out"><strong>55 to 57 FPS</strong><span>in a full room of 10 players on a Poco X6 Pro, Dec 25, 2026</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Unreal Engine</span><h3 class="fig-title">Seven presets rebuilt for a new game version</h3><p>Wuthering Waves 4.0 changed how the world loads. I rebuilt every preset, ran each one on a real phone, and shipped a longer loading range found with the community.</p><div class="feat-out"><strong>3,117 downloads</strong><span>of the 4.0 configs in ten days</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Telemetry</span><h3 class="fig-title">My own pipeline, from the phone to the chart</h3><p>Apps send anonymous counts, database rules refuse malformed data, and Python turns the rest into dashboards. A daily job also saves the GitHub traffic that GitHub deletes after 14 days.</p><div class="feat-out"><strong>1,628,151 signals</strong><span>logged across 30,248 sessions</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Release engineering</span><h3 class="fig-title">Fix it, ship it, repeat</h3><p>Signed builds, plain release notes and update notices inside the app. MVS, the WuWa configs, Config Patcher and the solar app all shipped on December 31.</p><div class="feat-out"><strong>21 releases</strong><span>in December 2026</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Reliability</span><h3 class="fig-title">Patching a game without breaking it</h3><p>Config Patcher edits game files without root, on 670 phone models. Crashes are counted from real sessions, so the next fix goes where it is needed.</p><div class="feat-out"><strong>99.69%</strong><span>of 18,298 sessions had no crash</span></div></article></div>
+          <div class="section-head"><h2 class="section-title">Engineering impact</h2><p class="section-note">Eight kinds of work, and what each one led to.</p></div>
+          <div class="charts-grid feats"><article class="blade-panel fig feat reveal"><span class="feat-tag">Android</span><h3 class="fig-title">A desktop client, rebuilt for the phone</h3><ul class="pts"><li>A C# desktop client, ported to Android</li><li>Several accounts at once, even with the screen off</li><li>275 installs have run more than one</li></ul><div class="feat-out"><strong>62,301 hours</strong><span>of running time in 45 days</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Emulator and performance</span><h3 class="fig-title">A Flash engine that skips what you never see</h3><ul class="pts"><li>My fork of Ruffle, written in Rust</li><li>Draws less and frees memory sooner</li><li>Powers both MVS and DreamQuest</li></ul><div class="feat-out"><strong>55 to 57 FPS</strong><span>in a full room of 10 players on a Poco X6 Pro, Dec 25, 2026</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Unreal Engine</span><h3 class="fig-title">Seven presets rebuilt for a new game version</h3><ul class="pts"><li>Wuthering Waves 4.0 changed how the world loads</li><li>Every preset rebuilt and run on a real phone</li><li>A longer loading range, found with the community</li></ul><div class="feat-out"><strong>3,117 downloads</strong><span>of the 4.0 configs in ten days</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Telemetry</span><h3 class="fig-title">My own pipeline, from the phone to the chart</h3><ul class="pts"><li>Apps send anonymous counts</li><li>Database rules refuse malformed data</li><li>Python turns the rest into dashboards</li><li>A daily job saves GitHub traffic before GitHub deletes it</li></ul><div class="feat-out"><strong>1,628,151 signals</strong><span>logged across 30,248 sessions</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Release engineering</span><h3 class="fig-title">Fix it, ship it, repeat</h3><ul class="pts"><li>Signed builds and plain release notes</li><li>Update notices inside the app</li><li>Four projects shipped on December 31, 2026</li></ul><div class="feat-out"><strong>21 releases</strong><span>in December 2026</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Reliability</span><h3 class="fig-title">Patching a game without breaking it</h3><ul class="pts"><li>Edits game files without root</li><li>Works on 670 phone models</li><li>Crashes counted from real sessions</li></ul><div class="feat-out"><strong>99.69%</strong><span>of 18,298 sessions had no crash</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Security review</span><h3 class="fig-title">Every file accounted for</h3><ul class="pts"><li>Full security review of MVS 2.5.0</li><li>Account data traced end to end</li><li>The community script library verified</li></ul><div class="feat-out"><strong>1,965 scripts</strong><span>match their published SHA-256, Jan 2, 2027</span></div></article><article class="blade-panel fig feat reveal"><span class="feat-tag">Community maintenance</span><h3 class="fig-title">An app a community counts on</h3><ul class="pts"><li>MVS is on the AutoQuest Worlds approved client list</li><li>15 MVS releases since November 15, 2026</li><li>Over half of active installs on 2.5.0 within a day</li></ul><div class="feat-out"><strong>24 of 24</strong><span>public GitHub issues closed, read Jan 2, 2027</span></div></article></div>
         </div>
       </section>
 
@@ -141,28 +141,28 @@
           </figure><div class="open-hours-band reveal">
             <div class="open-stat crimson">
               <div class="open-stat-val">62,301 hrs</div>
-              <div class="open-stat-lbl">Total Engine Runtime</div>
-              <div class="open-stat-sub">MVS, every running client</div>
+              <div class="open-stat-lbl">All copies, added up</div>
+              <div class="open-stat-sub">Every open MVS copy</div>
             </div>
             <div class="open-stat">
               <div class="open-stat-val">26,525.8 hrs</div>
-              <div class="open-stat-lbl">Automated Execution</div>
-              <div class="open-stat-sub">Sustained background runs</div>
+              <div class="open-stat-lbl">Bot running</div>
+              <div class="open-stat-sub">Scripts at work</div>
             </div>
             <div class="open-stat volt">
               <div class="open-stat-val">13,054.8 hrs</div>
-              <div class="open-stat-lbl">Active Foreground</div>
-              <div class="open-stat-sub">Verified interactive sessions</div>
+              <div class="open-stat-lbl">App on screen</div>
+              <div class="open-stat-sub">Time in the foreground</div>
             </div>
             <div class="open-stat">
               <div class="open-stat-val">6,840.7 hrs</div>
-              <div class="open-stat-lbl">In-Engine Page Time</div>
-              <div class="open-stat-sub">Live client engagement</div>
+              <div class="open-stat-lbl">Game page open</div>
+              <div class="open-stat-sub">Time on the game page</div>
             </div>
             <div class="open-stat volt">
               <div class="open-stat-val">158.5 min/d</div>
-              <div class="open-stat-lbl">7-Day Avg Per User</div>
-              <div class="open-stat-sub">68.2 min avg session</div>
+              <div class="open-stat-lbl">Per user, per day</div>
+              <div class="open-stat-sub">68.2 minutes a session</div>
             </div>
           </div>
         </div>
@@ -224,6 +224,16 @@
           </div>
 
           <div class="telemetry-strip reveal"><div class="t-chip"><span class="t-chip-lbl">Usage signals logged</span><span class="t-chip-val">1,628,151</span></div><div class="t-chip"><span class="t-chip-lbl">Sessions logged</span><span class="t-chip-val">30,248</span></div><div class="t-chip"><span class="t-chip-lbl">Map loads in MVS</span><span class="t-chip-val">395,436</span></div><div class="t-chip"><span class="t-chip-lbl">Hours of frame rate measured</span><span class="t-chip-val">10,251</span></div></div>
+        </div>
+      </section>
+
+      <div class="bridge" data-color="#ff7a9c"><canvas aria-hidden="true"></canvas><p>Then every file went through a security review.</p></div>
+
+      <section class="section" id="security">
+        <div class="container">
+          <div class="section-head"><h2 class="section-title">Security, down to the last file</h2><p class="section-note">A full security review of MVS 2.5.0, the version people run today.</p></div>
+          <figure class="blade-panel fig reveal"><figcaption><h3 class="fig-title">The review in numbers</h3><p>Every file in the release, every path account data takes, and the whole community script library.</p></figcaption><table class="scope"><tr><th scope="row">1,372</th><td>files covered, all of MVS 2.5.0</td></tr><tr><th scope="row">1,965</th><td>community scripts verified</td></tr><tr><th scope="row">100%</th><td>of them match their published SHA-256</td></tr></table></figure>
+          <div class="verdict reveal"><p>The result</p><strong>Maximum security for players and end users</strong></div>
         </div>
       </section>
 

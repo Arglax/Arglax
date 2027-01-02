@@ -15,20 +15,33 @@
   <a href="https://github.com/Arglax/Mobile-WuWa-Config/stargazers"><img src="https://img.shields.io/github/stars/Arglax/Mobile-WuWa-Config?style=for-the-badge&color=00E5FF&labelColor=0D121C" height="30" alt="Mobile-WuWa-Config stars" /></a>
 </p>
 
+<p align="center"><b><a href="https://arglax.github.io/Arglax/impact.html">Who it reached</a></b> · <b><a href="https://arglax.github.io/Arglax/engineer.html">How it is built</a></b> · <b><a href="https://arglax.github.io/Arglax/portfolio.html">Try the projects</a></b></p>
+
 ## Engineering impact
 
-| Result | How it was built |
-|:---|:---|
-| **62,301 hours of running time in 45 days** | **Android.** [MVS](https://github.com/Arglax/MVS) brings a C# desktop game client to phones and keeps several accounts running at once, even with the screen off. That is more than seven years, added up from every running copy. |
-| **45,895 downloads, no paid ads** | **Release engineering.** 71 public releases, 21 of them in December. Four shipped on December 31, 2026 alone. The last nine days brought 3,607 downloads. |
-| **99.69% of sessions without a crash** | **Reliability.** [WuWa Config Patcher](https://github.com/Arglax/WuWa-Mobile-Config-Patcher) edits game files without root on 670 phone models. 56 crashes in 18,298 sessions. |
-| **55 to 57 FPS in a full room** | **Emulator and performance.** My [fork of Ruffle](https://github.com/Arglax/ruffle), a Flash player in Rust, skips what you never see and frees memory sooner. Measured with 10 players on a Poco X6 Pro. |
-| **7 presets rebuilt for a new game version** | **Unreal Engine.** Wuthering Waves 4.0 changed how the world loads. I rebuilt [every preset](https://github.com/Arglax/Mobile-WuWa-Config) and ran each one on a real phone. The 4.0 configs passed 3,100 downloads in ten days. |
-| **1.6 million usage signals** | **Telemetry.** I built the whole path: anonymous counts from the apps, database rules that refuse malformed data, Python scripts, and dashboards that show what to fix next. |
+| Area | Result | In short |
+|:---|:---|:---|
+| Android | **62,301 hours** run in 45 days | [MVS](https://github.com/Arglax/MVS) puts a C# desktop game client on phones, several accounts at once. |
+| Release engineering | **45,895 downloads** with no paid ads | 71 public releases, 21 of them in December. |
+| Reliability | **99.69%** of sessions without a crash | [WuWa Config Patcher](https://github.com/Arglax/WuWa-Mobile-Config-Patcher) edits game files without root on 670 phone models. |
+| Emulator and performance | **55 to 57 FPS** in a full room | My [fork of Ruffle](https://github.com/Arglax/ruffle), a Flash player in Rust, draws less and frees memory sooner. |
+| Unreal Engine | **7 presets** rebuilt for a new game version | Every [Wuthering Waves preset](https://github.com/Arglax/Mobile-WuWa-Config) rebuilt for 4.0 and run on a real phone. |
+| Telemetry | **1.6 million** usage signals | Anonymous counts, strict database rules, Python scripts and my own dashboards. |
+| Security review | **1,372 files** covered in MVS 2.5.0 | A full security review of the released app. 1,965 community scripts verified against their published hashes. |
+| Community maintenance | **Approved client** since January 1, 2027 | [MVS](https://github.com/Arglax/MVS) is on the AutoQuest Worlds community list. 24 of 24 public issues closed. |
 
-<sub>Read on January 1, 2027. Downloads and views come from GitHub. Hours, sessions, signals and countries come from installs that send anonymous usage data, so phones that send nothing are not counted. Running time adds up every open copy: a phone with three accounts open counts three times. Frame rate measured December 25, 2026.</sub>
+<sub>Read January 1, 2027, from GitHub and from installs that send anonymous usage data.</sub>
 
-**[See who it reached](https://arglax.github.io/Arglax/impact.html)** · **[See how it is built](https://arglax.github.io/Arglax/engineer.html)** · **[Try the projects](https://arglax.github.io/Arglax/portfolio.html)**
+<details>
+<summary>How these numbers are counted</summary>
+
+- Read on January 1, 2027. Security review and issue counts: January 2, 2027.
+- Downloads, views and issues come from GitHub.
+- Hours, sessions, signals and countries come from installs that send anonymous usage data. Phones that send nothing are not counted.
+- Running time adds up every open copy. A phone with three accounts open counts three times.
+- Frame rate: 10 players on a Poco X6 Pro, December 25, 2026.
+
+</details>
 
 <!-- showcase:start -->
 ## My portfolio
@@ -134,14 +147,16 @@
 
 <!-- showcase:end -->
 
-### More to explore
+## More projects
 
-* **[WuWaLab](https://github.com/Arglax/WuWaLab)**: Offline Waveplate timer and pull planner for Wuthering Waves. Kotlin and Jetpack Compose. 584 downloads.
-* **[MVA](https://github.com/Arglax/MVA)**: AdventureQuest Worlds on Android without any bot: just a touch-friendly look and better performance.
-* **[Ruffle fork](https://github.com/Arglax/ruffle)**: The Rust Flash engine behind MVS and DreamQuest.
-* **[D-LFPS](https://github.com/Arglax/D-LFPS)**: A script that makes shared Google Drive files private across a whole domain.
+| Project | What it is |
+|:---|:---|
+| **[WuWaLab](https://github.com/Arglax/WuWaLab)** | Offline Waveplate timer and pull planner for Wuthering Waves. 584 downloads. |
+| **[MVA](https://github.com/Arglax/MVA)** | AdventureQuest Worlds on Android, touch-friendly, without any bot. |
+| **[Ruffle fork](https://github.com/Arglax/ruffle)** | The Rust Flash engine behind MVS and DreamQuest. |
+| **[D-LFPS](https://github.com/Arglax/D-LFPS)** | Makes shared Google Drive files private across a whole domain. |
 
-### Live download counts
+## Live download counts
 
 [![Mobile WuWa Configs downloads](https://img.shields.io/github/downloads/Arglax/Mobile-WuWa-Config/total.svg?label=Mobile%20WuWa%20Configs)](https://github.com/Arglax/Mobile-WuWa-Config/releases)
 [![Config Patcher downloads](https://img.shields.io/github/downloads/Arglax/WuWa-Mobile-Config-Patcher/total.svg?label=Config%20Patcher)](https://github.com/Arglax/WuWa-Mobile-Config-Patcher/releases)
@@ -150,16 +165,14 @@
 [![Metadata Builder downloads](https://img.shields.io/github/downloads/Arglax/Custom-Metadata-Builder/total.svg?label=Metadata%20Builder)](https://github.com/Arglax/Custom-Metadata-Builder/releases)
 [![DreamQuest downloads](https://img.shields.io/github/downloads/Arglax/DQ/total.svg?label=DreamQuest)](https://github.com/Arglax/DQ/releases)
 
----
-
 ## 🛠️ Tech stack and tools
 
-* **Languages:** Kotlin, C#, Python, Rust, JavaScript, TypeScript, Java, C++, HTML/CSS, R, Markdown
-* **Android:** Jetpack Compose, Avalonia, WebView, Shizuku
-* **Data and release:** Firebase, Firestore rules, GitHub Actions, GitHub Pages
-* **Tools:** Git, GitHub, VS Code, Visual Studio, Android Studio
-
----
+| Area | What I use |
+|:---|:---|
+| **Languages** | Kotlin, C#, Python, Rust, JavaScript, TypeScript, Java, C++, HTML/CSS, R, Markdown |
+| **Android** | Jetpack Compose, Avalonia, WebView, Shizuku |
+| **Data and release** | Firebase, Firestore rules, GitHub Actions, GitHub Pages |
+| **Tools** | Git, GitHub, VS Code, Visual Studio, Android Studio |
 
 ## 📊 GitHub analytics
 

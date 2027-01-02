@@ -87,3 +87,22 @@ body[data-mode='showcase'] .nums dd, .hero-title, .section-title, .cta-title, .m
 .feats { align-items: stretch; } .feat { display: flex; flex-direction: column; } .feat > p { margin: 10px 0 22px; font-size: 1.04rem; line-height: 1.6; color: var(--text-secondary); }
 .feat-tag { margin-bottom: 10px; font: 600 0.95rem var(--font-body); color: #a8ff1e; }
 .feat-out { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-subtle); } .feat-out strong { display: block; font: 800 clamp(1.6rem, 3vw, 2.3rem)/1.15 var(--font-display); color: #fff; } .feat-out span { display: block; margin-top: 4px; color: var(--text-secondary); }
+
+/* ---------- 2027-01: short lists and tables instead of paragraphs, a security and a community section ---------- */
+.pts { margin: 12px 0 22px; padding: 0; list-style: none; }
+.pts li { position: relative; padding: 4px 0 4px 1.25em; font-size: 1.04rem; line-height: 1.5; color: var(--text-secondary); }
+.pts li::before { content: ''; position: absolute; left: 0.1em; top: 0.82em; width: 7px; height: 7px; background: #a8ff1e; transform: rotate(45deg); }
+.scope { width: 100%; margin: 20px 0 0; border-collapse: collapse; }
+.scope th, .scope td { padding: 13px 0; border-top: 1px solid var(--border-subtle); text-align: left; vertical-align: baseline; }
+.scope th { width: 1%; padding-right: 26px; white-space: nowrap; font: 700 clamp(1.15rem, 2vw, 1.5rem)/1.25 var(--font-display); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: #fff; }
+.scope td { font-size: 1.04rem; line-height: 1.5; color: var(--text-secondary); }
+.fig-foot { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 0.98rem; line-height: 1.5; color: var(--text-secondary); }
+.feat > .fig-foot { margin-top: auto; } .fig a.more { color: var(--cyan); }
+.verdict { max-width: 44em; margin: 50px auto 0; text-align: center; } .verdict p { margin: 0; font-size: 1.04rem; line-height: 1.6; color: var(--text-secondary); }
+.verdict strong { display: block; margin: 8px 0 14px; font: 700 clamp(1.5rem, 3.6vw, 2.7rem)/1.2 var(--font-display); letter-spacing: 0.015em; text-wrap: balance; color: #fff; }
+.kpi-sub, .gauge-sub, .open-stat-sub { color: var(--text-secondary); }
+@media (max-width: 767px) {
+  .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .hero-kpis .kpi-card-body { padding: 14px 12px; } .hero-kpis .kpi-tag { flex-wrap: wrap; gap: 2px 8px; }
+  .open-hours-band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .scope th, .scope td { display: block; width: auto; padding: 0; border: 0; } .scope th { padding-top: 13px; border-top: 1px solid var(--border-subtle); white-space: normal; } .scope td { padding-bottom: 13px; }
+}
